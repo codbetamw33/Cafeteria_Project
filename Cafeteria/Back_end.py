@@ -72,10 +72,10 @@ def customize(item, extras):
     item_name = item
     customization_price = 0
 
-    answer = input(f"Would you like to customize your {item}? (yes/no) ")
+    answer = input(f"Would you like to customize your {item}? (yes/no) ").strip().lower()
     while answer != "yes" and answer != "no":
         print("Please only type yes or no.")
-        answer = input(f"Would you like to customize your {item}? (yes/no) ")
+        answer = input(f"Would you like to customize your {item}? (yes/no) ").strip().lower()
     if answer == "yes":
         number = 1
         options = []
@@ -151,7 +151,7 @@ def checkout(final_total):
     paid = False
 
     while not paid:
-        payment = input("Choose payment method (cash/card): ")
+        payment = input("Choose payment method (cash/card): ").strip().lower()
 
         if payment == "cash":
             try:
@@ -186,7 +186,7 @@ for item, price in Prices.items():
 Tax = 0.15
 ordering = "yes"
 while ordering == "yes":
-    choice = input("What would you like to order? ")
+    choice = input("What would you like to order? ").strip().lower()
     customization_price = 0
     item_name = choice
     if choice == "Burger":
@@ -197,8 +197,7 @@ while ordering == "yes":
     try:
         quantity = int(input(f"How many {choice}s would you like to order? "))
     except ValueError:
-        print("Please enter a valid quantity (a number greater than 0).")
-        continue
+        quantity = 0
     if choice in Prices and quantity > 0:
         item_price = Prices[choice] + customization_price
         price_without_tax = add_to_cart(cart, item_name, quantity, item_price)
@@ -213,19 +212,19 @@ while ordering == "yes":
 
     
 
-    ordering = input("Would you like to order anything else? (yes/no) ")
+    ordering = input("Would you like to order anything else? (yes/no) ").strip().lower()
 
     while ordering != "yes" and ordering != "no":
           
           print("Please only type yes or no.")
-          ordering = input("Would you like to order anything else? (yes/no) ")
+          ordering = input("Would you like to order anything else? (yes/no) ").strip().lower()
 
-remove = input("Would you like to remove any items from your cart? (yes/no) ")
+remove = input("Would you like to remove any items from your cart? (yes/no) ").strip().lower()
 
 while remove != "yes" and remove != "no":
             
             print("Please only type yes or no.")
-            remove = input("Would you like to remove another item? (yes/no) ")
+            remove = input("Would you like to remove another item? (yes/no) ").strip().lower()
 
 while remove == "yes" and len(cart) > 0:
     display_cart()
@@ -243,12 +242,12 @@ while remove == "yes" and len(cart) > 0:
     display_cart()
 
     if len(cart) > 0:
-        remove = input("Would you like to remove another item? (yes/no) ")
+        remove = input("Would you like to remove another item? (yes/no) ").strip().lower()
 
         while remove != "yes" and remove != "no":
 
             print("Please only type yes or no.")
-            remove = input("Would you like to remove another item? (yes/no) ")
+            remove = input("Would you like to remove another item? (yes/no) ").strip().lower()
 
 
 
@@ -257,8 +256,6 @@ while remove == "yes" and len(cart) > 0:
 
 subtotal, tax_amount, final_total = calculate_total(cart, Tax)
 display_receipt(cart, subtotal, tax_amount, final_total)
-
-# payment
 
 # payment
 
