@@ -1,3 +1,4 @@
+# الكود من ناصرالعتيبي و حسان العماري
 import time
 import math
 # Menu for the cafeteria
@@ -163,11 +164,11 @@ def checkout(final_total):
             if not math.isfinite(cash):
                 print("bro thats cheating wtf")
                 continue
-        if cash >= final_total:
+            if cash >= final_total:
                 change = cash - final_total
                 print(f"Payment successful! Your change is {change:.2f} SAR")
                 paid = True
-        else:
+            else:
                 print("Insufficient cash, broke boy.")
 
         if payment == "card":
