@@ -1,4 +1,5 @@
 import time
+import math
 # Menu for the cafeteria
 
 menu = {
@@ -6,7 +7,7 @@ menu = {
     "Lunch": ["Pizza", "Burger", "Salad"],
     "Dinner": ["Steak", "Pasta", "Fish & Chips"],
     "Sides": ["Fries", "Nuggets"],
-    "Drinks": ["Water, Soda"]
+    "Drinks": ["Water", "Soda"]
  }
 
 # Cart
@@ -159,15 +160,17 @@ def checkout(final_total):
             except ValueError:
                 print("Please enter a valid number.")
                 continue
-
-            if cash >= final_total:
+            if not math.isfinite(cash):
+                print("bro thats cheating wtf")
+                continue
+        if cash >= final_total:
                 change = cash - final_total
                 print(f"Payment successful! Your change is {change:.2f} SAR")
                 paid = True
-            else:
+        else:
                 print("Insufficient cash, broke boy.")
 
-        elif payment == "card":
+        if payment == "card":
             print("Processing card payment...")
             time.sleep(2)
             print("Payment successful!")
@@ -186,16 +189,24 @@ for item, price in Prices.items():
 Tax = 0.15
 ordering = "yes"
 while ordering == "yes":
-    choice = input("What would you like to order? ").strip().lower()
+    choice = input("What would you like to order? ").strip().title()
     customization_price = 0
     item_name = choice
     if choice == "Burger":
         item_name, customization_price = customize("Burger", BurgerExtras)
     elif choice == "Pizza":
         item_name, customization_price = customize("Pizza", PizzaExtras)
-   
+
+    quantity_input = input(f"How many {choice}s would you like to order? ")
+    while quantity_input == "no":
+        print("FYM NO???")
+        quantity_input = input("PLEASE put an actual number now: ")
+        continue
+    
     try:
-        quantity = int(input(f"How many {choice}s would you like to order? "))
+        quantity = int(quantity_input)
+        if quantity == 67:
+            print("\nwow youre so funny...")
     except ValueError:
         quantity = 0
     if choice in Prices and quantity > 0:
