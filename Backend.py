@@ -1,4 +1,4 @@
-
+import time
 # Menu for the cafeteria
 
 menu = {
@@ -124,8 +124,16 @@ remove = input("Would you like to remove any items from your cart? (yes/no) ")
 
 while remove == "yes" and len(cart) > 0:
     display_cart()
-    item_to_remove = int(input("Enter the number of the item you want to remove: "))
-    index =  item_to_remove - 1
+    try:
+        item_to_remove = int(input("Enter the item number: "))
+    except ValueError:
+        print("Please enter a valid number.")
+        continue
+
+    if item_to_remove < 1 or item_to_remove > len(cart):
+        print("That item doesn't exist in your cart.")
+        continue
+    index = item_to_remove - 1
     if cart[index][1] > 1:
         unit_price = cart[index][2] / cart[index][1]
         cart[index][1] -= 1
@@ -149,3 +157,38 @@ total_price = sum(price for _, _, price in cart)
 tax_amount = total_price * Tax
 print(f"Subtotal\t\t{total_price:.2f} SAR \nTax (15%)\t\t{tax_amount:.2f} SAR \nTotal\t\t\t{total_price + tax_amount:.2f} SAR")
 print("===============================================")
+
+
+# payment
+
+paid = False
+final_total = round(total_price + tax_amount, 2)
+
+while not paid and len(cart) > 0:
+    
+    payment = input("Please choose your payment method (cash/card): ")
+    
+    
+    if payment == "cash":
+        try:
+            cash = float(input("Enter the cash amount: "))
+        except ValueError:
+            print("Please enter a valid number.")
+            continue
+    
+        if cash >= final_total:
+            change = cash - final_total
+            print(f"Payment successful you change is {change:.2f} SAR")
+            paid = True
+        else:
+            print("insufficient cash, broke boy")
+    elif payment == "card":
+            print("Processing card payment...")
+            time.sleep(2)   
+            print("Payment successful!")
+            paid = True
+
+    else:
+            print("Invalid payment method. Please choose either 'cash' or 'card'.")
+
+paid = True
