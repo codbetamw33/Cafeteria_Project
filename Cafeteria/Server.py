@@ -104,6 +104,22 @@ class Order:
 
     # What the page can ask for
 
+    def unlock(self, code=None):
+        """POST /api/unlock reveals the special without adding it to the cart."""
+        if self.paid:
+            raise Problem("This order is already paid.")
+        name = self.backend["GOLD_BURGER"]
+        first = name not in self.backend["Prices"]
+        if not self.backend["unlock_gold"](code):
+            raise Problem("Incorrect code.")
+        return {
+            "unlocked": True,
+            "firstUnlock": first,
+            "category": "Lunch",
+            "item": {"name": name, "price": f'{self.backend["Prices"][name]:.2f}'},
+            "menu": self.menu(),
+        }
+
     def add(self, item, quantity, extra=None):
         if self.paid:
             raise Problem("This order is already paid.")
@@ -179,7 +195,7 @@ class Page(BaseHTTPRequestHandler):
             return self.reply_json(200, {"id": order_id, "menu": order.menu(), **order.summary()})
 
         order = orders.get(order_id)
-        if order is None or action not in ("add", "remove", "pay"):
+        if order is None or action not in ("add", "remove", "pay", "unlock"):
             return self.reply_json(404, {"problem": "This order is gone because Server.py was restarted. Refresh the page."})
         with order.lock:
             try:

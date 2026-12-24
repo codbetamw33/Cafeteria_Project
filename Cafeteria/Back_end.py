@@ -54,6 +54,26 @@ Prices = {
     "Water": 2.99,
     "Soda": 5.99
 }
+GOLD_BURGER = "Godly Burger of Gold"
+KONAMI = "↑↑↓↓←→←→BA"
+
+
+def unlock_gold(code):
+    """Accept the arrow string or a sequence of browser key names."""
+    if isinstance(code, list) and all(isinstance(key, str) for key in code):
+        code = " ".join(code)
+    if not isinstance(code, str):
+        return False
+    arrows = {"UP": "↑", "DOWN": "↓", "LEFT": "←", "RIGHT": "→"}
+    keys = [key.removeprefix("ARROW") for key in code.upper().split()]
+    if "".join(arrows.get(key, key) for key in keys) != KONAMI:
+        return False
+    if GOLD_BURGER not in Prices:
+        Prices[GOLD_BURGER] = 6767.67
+        menu["Lunch"].append(GOLD_BURGER)
+    return True
+
+
 BurgerExtras = {
     "Cheese": 2,
     "Bacon": 3,
@@ -191,6 +211,11 @@ Tax = 0.15
 ordering = "yes"
 while ordering == "yes":
     choice = input("What would you like to order? ").strip().title()
+    if unlock_gold(choice):
+        print(f"Secret lunch unlocked! {GOLD_BURGER} — {Prices[GOLD_BURGER]:.2f} SAR")
+        continue
+    if choice == GOLD_BURGER.title():
+        choice = GOLD_BURGER
     customization_price = 0
     item_name = choice
     if choice == "Burger":
