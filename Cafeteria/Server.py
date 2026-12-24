@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+ARROWS = {"ArrowUp": "↑", "ArrowDown": "↓", "ArrowLeft": "←", "ArrowRight": "→"}
 
 
 class Problem(Exception):
@@ -104,6 +105,13 @@ class Order:
 
     # What the page can ask for
 
+    def progress(self, keys):
+        """How many keys of the secret code are right so far, for the page's build-up."""
+        code = self.backend["KONAMI"]
+        typed = "".join(ARROWS.get(key, key.upper()) for key in keys)
+        step = max(n for n in range(len(code) + 1) if typed.endswith(code[:n]))
+        return {"step": step, "of": len(code)}
+
     def unlock(self, code=None):
         """POST /api/unlock reveals the special without adding it to the cart."""
         if self.paid:
@@ -195,7 +203,7 @@ class Page(BaseHTTPRequestHandler):
             return self.reply_json(200, {"id": order_id, "menu": order.menu(), **order.summary()})
 
         order = orders.get(order_id)
-        if order is None or action not in ("add", "remove", "pay", "unlock"):
+        if order is None or action not in ("add", "remove", "pay", "unlock", "progress"):
             return self.reply_json(404, {"problem": "This order is gone because Server.py was restarted. Refresh the page."})
         with order.lock:
             try:

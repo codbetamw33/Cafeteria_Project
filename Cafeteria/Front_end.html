@@ -8,8 +8,6 @@
   :root {
     color-scheme: light;
     --wall: #e6eee8;
-    --tile: #d8e3db;
-    --surface: #ffffff;
     --ink: #1b2b26;
     --muted: #55675f;
     --line: #c9d6ce;
@@ -19,22 +17,35 @@
     --tray-dark: #9f3321;
     --paper: #fffdf7;
     --butter: #ffd970;
+    --gold: #f2b71f;
+    --night: #0b2a24;
     --sign: Bahnschrift, "DIN Alternate", "Franklin Gothic Medium", "Segoe UI", sans-serif;
     --body: "Segoe UI", system-ui, -apple-system, sans-serif;
     --till: "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
     --nav-h: 60px;
+
+    /* Textures. The script draws them, so the page needs no picture files. */
+    --wallTiles: none;
+    --foil: none;
+    --grain: none;
+    --specks: none;
+    --worn: none;
   }
 
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; overflow-x: hidden; }
   body {
     margin: 0;
     font: 16px/1.5 var(--body);
     color: var(--ink);
-    background:
-      linear-gradient(var(--tile) 2px, transparent 2px) 0 0 / 100% 72px,
-      linear-gradient(90deg, var(--tile) 2px, transparent 2px) 0 0 / 72px 100%,
-      var(--wall);
+    overflow-x: clip; /* shaking must not make the page wider */
+    background: var(--wallTiles) var(--wall);
+  }
+  .lamp { /* the glossy tiles shine where the mouse is */
+    position: fixed; left: -350px; top: -350px; z-index: -1;
+    width: 700px; height: 700px; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(255,250,224,.85), rgba(255,240,190,.35) 45%, transparent);
+    opacity: 0; transition: opacity .5s;
   }
   h1, h2, h3, p, ul, ol, dl, dd, fieldset { margin: 0; padding: 0; }
   ul, ol { list-style: none; }
@@ -45,19 +56,63 @@
   :focus-visible { outline: 3px solid #1f6fd1; outline-offset: 2px; }
   [hidden] { display: none !important; }
 
+  .defs { position: absolute; width: 0; height: 0; }
+
   /* Header */
-  .top { background: var(--green); color: #fff; }
+  .top {
+    position: relative; overflow: hidden; isolation: isolate; color: #fff;
+    background: var(--grain), radial-gradient(circle at 80% 25%, #2f8a74, transparent 52%), linear-gradient(#1a5146, #0a2721);
+  }
+  /* Smoke is one small picture that is only stretched and moved, which costs almost nothing. */
+  .cloud {
+    position: absolute; left: 0; top: -30%; width: 240%; height: 160%; pointer-events: none;
+    will-change: transform; animation: cloud 40s linear infinite alternate;
+  }
+  .cloud + .cloud { opacity: .7; scale: -1 1; left: -140%; animation-duration: 27s; }
+  .cloud:not([src]) { visibility: hidden; }
+  @keyframes cloud { from { transform: translate(-2%, -6%); } to { transform: translate(-56%, 8%); } }
+  .top > .cloud { z-index: -1; opacity: .3; }
+  .top::after {
+    content: ""; position: absolute; inset: auto 0 0; height: 16px;
+    background: repeating-conic-gradient(var(--paper) 0 25%, #143d34 0 50%) 0 0 / 16px 16px;
+    box-shadow: 0 -3px 10px rgba(0,0,0,.4);
+  }
   .top-in, .nav-in, .page { max-width: 1240px; margin: 0 auto; padding-inline: 24px; }
-  .top-in { padding-block: 34px 30px; }
+  .top-in { position: relative; padding-block: 50px 62px; }
+  .plates {
+    position: absolute; top: 0; bottom: 16px; right: max(24px, calc(50vw - 596px));
+    display: flex; gap: 10px; align-items: center;
+  }
+  .plates .hot { position: relative; width: 158px; height: 158px; animation: float 3.4s ease-in-out infinite alternate; }
+  .plates .hot:nth-child(2) { animation-delay: -1.7s; }
+  .plates .hot:nth-child(3) { animation-delay: -.8s; }
+  .plates .hot::before { /* lamp light */
+    content: ""; position: absolute; inset: -60px -34px 0;
+    background: linear-gradient(rgba(255,226,140,.62), rgba(255,217,112,.05) 88%);
+    clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+  }
+  .plates .plate { position: relative; width: 100%; height: 100%; will-change: transform; filter: drop-shadow(0 12px 12px rgba(5,20,17,.5)); }
+  .steam { position: absolute; left: 25%; bottom: 58%; width: 50%; height: 62%; overflow: visible; will-change: transform; }
+  .steam path { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; opacity: 0; filter: blur(2.5px); }
+  .plates .steam path, .item:hover .steam path { animation: steam 2.4s ease-in infinite; }
+  .steam path:nth-child(2) { animation-delay: -.9s !important; }
+  .steam path:nth-child(3) { animation-delay: -1.6s !important; }
+  @keyframes steam { from { transform: translateY(18px); opacity: 0; } 40% { opacity: .85; } to { transform: translateY(-22px); opacity: 0; } }
+  @keyframes float { from { transform: translateY(5px) rotate(-2.5deg); } to { transform: translateY(-7px) rotate(2.5deg); } }
   h1 {
     font: 600 clamp(2rem, 5vw, 3.25rem)/1.05 var(--sign);
     text-wrap: balance;
+    color: #fff8df;
+    text-shadow: 0 0 5px rgba(255,222,130,.95), 0 0 20px rgba(255,176,46,.8), 0 0 56px rgba(255,120,24,.65);
+    animation: neon 1.5s linear;
   }
+  @keyframes neon { 0%, 12%, 26%, 46% { opacity: .18; } 6%, 18%, 34%, 40%, 54% { opacity: 1; } }
   .top p { margin-top: 10px; color: #cfe2d9; }
 
   .nav {
     position: sticky; top: 0; z-index: 5;
-    background: var(--green-dark);
+    background: linear-gradient(rgba(255,255,255,.13), transparent 48%, rgba(0,0,0,.28)), var(--grain), var(--green-dark);
+    box-shadow: 0 4px 14px rgba(5,20,17,.35);
   }
   .nav-in { display: flex; gap: 6px; height: var(--nav-h); align-items: center; overflow-x: auto; scrollbar-width: none; }
   .nav a {
@@ -66,9 +121,13 @@
     border-radius: 6px;
     color: #fff; text-decoration: none;
     font: 500 1.02rem/1.4 var(--sign);
+    transition: background-color .2s, box-shadow .2s;
   }
-  .nav a:hover { background: rgba(255,255,255,.14); }
-  .nav a[aria-current] { background: var(--butter); color: var(--green-dark); }
+  .nav a:hover { background-color: rgba(255,255,255,.16); }
+  .nav a[aria-current] {
+    background: linear-gradient(#fff0b8, var(--butter) 55%, #f0b93c); color: var(--green-dark);
+    box-shadow: 0 0 20px rgba(255,200,80,.65), inset 0 1px 0 #fffbe6;
+  }
   .nav a:focus-visible { outline-color: #fff; outline-offset: -3px; }
 
   /* Layout */
@@ -87,16 +146,63 @@
   /* Menu */
   .cat { scroll-margin-top: calc(var(--nav-h) + 20px); }
   .cat + .cat { margin-top: 40px; }
-  .cat h2 { font: 600 1.7rem/1.2 var(--sign); margin-bottom: 14px; }
+  .cat h2 { /* an enamel sign held by two screws */
+    position: relative; display: inline-block; padding: 9px 40px 10px; margin-bottom: 18px;
+    font: 600 1.6rem/1.2 var(--sign); color: #fff;
+    border-radius: 9px;
+    background: linear-gradient(165deg, rgba(255,255,255,.3), transparent 42%, rgba(0,0,0,.24)), var(--grain), var(--green);
+    box-shadow: inset 0 0 0 2px rgba(255,217,112,.75), inset 0 0 0 4px rgba(5,20,17,.35), 0 5px 10px rgba(15,53,46,.32);
+  }
+  .cat h2::before, .cat h2::after {
+    content: ""; position: absolute; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%;
+    background: linear-gradient(40deg, transparent 42%, #6d5a2a 42% 58%, transparent 58%), radial-gradient(circle at 35% 30%, #fffbe6, #d9b45a 60%, #8a6a22);
+  }
+  .cat h2::before { left: 14px; }
+  .cat h2::after { right: 14px; }
   .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(216px, 1fr)); gap: 16px; }
   .item {
+    --tiltX: 0deg; --tiltY: 0deg; --shineX: 50%; --shineY: 0%; --lift: 0px;
+    position: relative; overflow: hidden;
     display: flex; flex-direction: column;
-    background: var(--surface);
-    border-radius: 12px;
-    padding: 16px;
-    box-shadow: 0 1px 0 var(--line), 0 0 0 1px var(--line);
+    padding: 0 16px 16px;
+    border-radius: 14px;
+    background: linear-gradient(#fff 55%, #eef5f0);
+    box-shadow: 0 0 0 1px var(--line), 0 5px 12px rgba(15,53,46,.14);
+    transform: perspective(900px) translateY(var(--lift)) rotateX(var(--tiltX)) rotateY(var(--tiltY));
+    transition: transform .2s ease-out, box-shadow .25s ease-out;
+    animation: rise .6s backwards paused calc(var(--i, 0) * 70ms) cubic-bezier(.2, .9, .3, 1.15);
   }
-  .item svg { width: 132px; height: 132px; align-self: center; margin-bottom: 12px; }
+  .item.seen { animation-play-state: running; }
+  @keyframes rise { from { transform: translateY(46px) scale(.9) rotate(-2deg); opacity: 0; } }
+  .item::after { /* light under the mouse */
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at var(--shineX) var(--shineY), rgba(255,255,255,.75), color-mix(in srgb, var(--food) 26%, transparent) 90px, transparent 200px);
+    mix-blend-mode: soft-light; opacity: 0; transition: opacity .3s;
+  }
+  .dish {
+    position: relative; overflow: hidden;
+    display: grid; place-items: center;
+    height: 178px; margin: 0 -16px 14px;
+    background: radial-gradient(circle, rgba(255,255,255,.9), transparent 64%), linear-gradient(150deg, color-mix(in srgb, var(--food) 55%, #fff), var(--food));
+    box-shadow: inset 0 -10px 16px -10px rgba(15,40,34,.4);
+  }
+  .dish::before { content: ""; position: absolute; inset: -56px; opacity: .5; animation: slide 2.6s linear infinite paused; }
+  /* every section has its own tablecloth */
+  .cat:nth-child(5n+1) .dish::before { inset: -70%; background: repeating-conic-gradient(rgba(255,255,255,.75) 0 7.5deg, transparent 9deg 21deg, rgba(255,255,255,.75) 22.5deg); animation: spin 16s linear infinite paused; }
+  .cat:nth-child(5n+2) .dish::before { background: repeating-linear-gradient(rgba(255,255,255,.55) 0 14px, transparent 14px 28px), repeating-linear-gradient(90deg, rgba(255,255,255,.55) 0 14px, transparent 14px 28px); }
+  .cat:nth-child(5n+3) .dish::before { background: repeating-conic-gradient(rgba(255,255,255,.6) 0 25%, transparent 0 50%) 0 0 / 28px 56px; transform-origin: center; }
+  .cat:nth-child(5n+4) .dish::before { background: radial-gradient(circle, rgba(255,255,255,.95) 5px, transparent 6px) 0 0 / 28px 28px, radial-gradient(circle, rgba(255,255,255,.95) 5px, transparent 6px) 14px 14px / 28px 28px; }
+  .cat:nth-child(5n+5) .dish::before { background: radial-gradient(circle at 30% 60%, transparent 6px, #fff 7px 8px, transparent 9px) 0 0 / 56px 56px, radial-gradient(circle at 70% 25%, transparent 3px, #fff 4px 5px, transparent 6px) 0 0 / 56px 56px; animation-name: bubble; }
+  @keyframes slide { to { transform: translate(28px, 56px); } }
+  @keyframes bubble { to { transform: translateY(-56px); } }
+  .plate:not([src], svg) { visibility: hidden; } /* not drawn yet */
+  .plate { position: relative; display: block; width: 148px; height: 148px; filter: drop-shadow(0 7px 6px rgba(15,40,34,.36)); transition: transform .45s cubic-bezier(.3, 1.7, .5, 1); }
+  @media (hover: hover) {
+    .item:hover { --lift: -6px; box-shadow: 0 0 0 2px var(--food), 0 18px 32px color-mix(in srgb, var(--food) 42%, rgba(15,53,46,.3)); }
+    .item:hover .plate { transform: scale(1.09) rotate(9deg); }
+    .item:hover::after { opacity: 1; }
+    .item:hover .dish::before { animation-play-state: running; }
+  }
   .item h3 { font: 600 1.18rem/1.25 var(--sign); }
   .price { color: var(--muted); font-variant-numeric: tabular-nums; margin-bottom: 14px; }
   .buy { display: flex; gap: 8px; margin-top: auto; }
@@ -116,14 +222,99 @@
   .btn {
     min-height: 42px; padding: 0 16px;
     border: 0; border-radius: 8px;
-    background: var(--green); color: #fff;
+    position: relative; overflow: hidden;
+    background: linear-gradient(rgba(255,255,255,.24), transparent 52%, rgba(0,0,0,.2)), var(--green); color: #fff;
     font: 600 1.02rem/1.2 var(--sign);
     white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 2px 0 rgba(5,20,17,.55);
+    transition: transform .09s, box-shadow .09s;
   }
-  .btn:hover:not(:disabled) { background: var(--green-dark); }
+  .btn:active:not(:disabled) { transform: translateY(2px) scale(.98); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 0 rgba(5,20,17,.55); }
+  .btn[aria-busy="true"] {
+    opacity: 1;
+    background: repeating-linear-gradient(115deg, var(--green) 0 16px, #23705f 16px 32px) 0 0 / 200% 100%;
+    animation: stripes 1s linear infinite;
+  }
+  @keyframes stripes { to { background-position: -70.6px 0; } }
+  .btn:hover:not(:disabled) { background: linear-gradient(rgba(255,255,255,.2), transparent 52%, rgba(0,0,0,.2)), #21655a; }
+  .btn::after {
+    content: ""; position: absolute; inset: 0; transform: translateX(-101%);
+    background: linear-gradient(105deg, transparent 32%, rgba(255,255,255,.5) 50%, transparent 68%);
+  }
+  .btn:hover:not(:disabled)::after { transform: translateX(101%); transition: transform .65s; }
+  .ripple { position: absolute; width: 20px; height: 20px; margin: -10px; border-radius: 50%; background: rgba(255,255,255,.55); pointer-events: none; }
   .btn.quiet { background: transparent; color: var(--green); box-shadow: inset 0 0 0 1px #93a69c; }
-  .btn.quiet:hover { background: #eef4f0; }
+  .btn.quiet:hover:not(:disabled) { background: #eef4f0; }
   .buy .btn { flex: 1; padding-inline: 8px; }
+
+  /* The secret burger */
+  @property --turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+  .item.gold {
+    grid-column: 1 / -1;
+    display: grid; grid-template: 1fr auto auto 1fr / 200px minmax(0, 1fr);
+    column-gap: 28px; padding: 26px; border-radius: 16px;
+    color: var(--butter); background: var(--night);
+    box-shadow: 0 0 44px rgba(242,183,31,.6), 0 14px 30px rgba(15,53,46,.32);
+    animation: none;
+  }
+  .item.gold > * { position: relative; z-index: 1; }
+  .item.gold .rim, .item.gold .haze { position: absolute; z-index: 0; pointer-events: none; }
+  .rim { /* molten gold running around the edge */
+    left: 50%; top: 50%; width: 130%; aspect-ratio: 1; margin: -65% 0 0 -65%;
+    background: conic-gradient(rgba(255,246,207,.95), transparent 12% 24%, rgba(90,50,0,.7) 34%, transparent 42%, rgba(255,246,207,.95) 50%, transparent 62% 74%, rgba(90,50,0,.7) 84%, transparent 92%, rgba(255,246,207,.95)), var(--foil);
+    animation: spin 7s linear infinite;
+  }
+  .haze { inset: 5px; overflow: hidden; border-radius: 12px; background: radial-gradient(circle at 126px 50%, #2b8570, transparent 320px), var(--night); box-shadow: inset 0 0 26px rgba(0,0,0,.65); }
+  .haze .cloud { opacity: .55; animation-duration: 18s; }
+  .haze::after { /* rising sparks */
+    content: ""; position: absolute; inset: 0 0 -240px;
+    background:
+      radial-gradient(circle, #fff0b0 1px, rgba(242,183,31,.45) 2px, transparent 4px) 20px 30px / 97px 240px,
+      radial-gradient(circle, #fff0b0 1.5px, rgba(242,183,31,.45) 3px, transparent 6px) 70px 190px / 131px 240px,
+      radial-gradient(circle, #fff0b0 1px, rgba(242,183,31,.45) 2px, transparent 4px) 40px 95px / 171px 240px,
+      radial-gradient(circle, #fff0b0 2px, rgba(242,183,31,.45) 4px, transparent 8px) 150px 140px / 211px 240px,
+      radial-gradient(circle, #fff0b0 1.2px, rgba(242,183,31,.45) 2.4px, transparent 4.8px) 10px 230px / 157px 240px,
+      radial-gradient(circle, #fff0b0 1.6px, rgba(242,183,31,.45) 3.2px, transparent 6.4px) 90px 60px / 263px 240px;
+    animation: sparks 7s linear infinite;
+  }
+  @keyframes sparks { to { transform: translateY(-240px); } }
+  .item.gold::before {
+    content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    background: linear-gradient(105deg, transparent 42%, rgba(255,246,207,.5) 50%, transparent 58%);
+    transform: translateX(-100%);
+    animation: sweep 5s infinite ease-in-out;
+  }
+  @keyframes sweep { 0%, 12% { transform: translateX(-100%); } 34%, 100% { transform: translateX(100%); } }
+  .item.gold::after { z-index: 2; mix-blend-mode: normal; background: radial-gradient(circle at var(--shineX) var(--shineY), rgba(255,246,207,.34), transparent 240px); }
+  .item.gold .dish { grid-row: 1 / span 4; height: auto; margin: 0; overflow: visible; background: none; box-shadow: none; }
+  .item.gold .dish::before { display: none; }
+  .item.gold .plate { width: 200px; height: 200px; }
+  .plate.twinkles { position: absolute; filter: none; will-change: transform; }
+  .item.gold h3 {
+    align-self: end; justify-self: start;
+    font-size: 2rem; line-height: 1.15; color: transparent;
+    background: linear-gradient(100deg, transparent 38%, #fffbe6 48%, transparent 58%) 100% 0 / 260% 100%, linear-gradient(#ffe48a, #f0b021);
+    background-clip: text; -webkit-background-clip: text;
+    animation: glint 5s infinite ease-in-out;
+  }
+  @keyframes glint { 0%, 12% { background-position: 100% 0, 0 0; } 40%, 100% { background-position: 0 0, 0 0; } }
+  .item.gold .note { color: #cfe2d9; margin-top: 4px; }
+  .item.gold .price { color: #fff; font-size: 1.3rem; margin: 6px 0 14px; }
+  .item.gold .buy { width: min(280px, 100%); margin: 0; align-self: start; color: var(--ink); }
+  .item.gold .qty { border-color: var(--gold); }
+  .btn.golden {
+    color: #1f1503; text-shadow: 0 1px 0 rgba(255,251,230,.7);
+    background: linear-gradient(rgba(255,251,230,.75), rgba(255,217,112,.25) 50%, rgba(138,84,8,.3)), var(--foil) 0 0 / 220px;
+    box-shadow: inset 0 0 0 1px rgba(255,246,207,.7), 0 3px 0 #7c4a06, 0 0 20px rgba(242,183,31,.45);
+  }
+  .btn.golden:hover:not(:disabled) { background: linear-gradient(rgba(255,251,230,.9), rgba(255,228,138,.45) 50%, rgba(138,84,8,.15)), var(--foil) 0 0 / 220px; }
+  .item.gold :focus-visible, .reveal :focus-visible { outline-color: #fff; }
+  .item.gold .qty :focus-visible { outline-color: #1f6fd1; }
+  .halo { animation: halo 1.7s ease-in-out infinite alternate; }
+  .spark { transform-box: fill-box; transform-origin: center; animation: twinkle 1.9s ease-in-out infinite; }
+  @keyframes bob { from { transform: translateY(1.2%); } to { transform: translateY(-1.6%); } }
+  @keyframes halo { from { transform: translateY(1px); opacity: .75; } to { transform: translateY(-3px); opacity: 1; } }
+  @keyframes twinkle { 0%, 100% { transform: scale(1); } 50% { transform: scale(.25) rotate(45deg); opacity: .4; } }
 
   /* Tray and receipt */
   .tray {
@@ -132,15 +323,17 @@
     display: flex; flex-direction: column; gap: 22px;
     padding: 20px 20px 26px;
     border-radius: 22px;
-    background: var(--tray); color: #fff;
-    box-shadow: inset 0 0 0 5px var(--tray-dark), 0 10px 24px rgba(27,43,38,.18);
+    color: #fff;
+    background: linear-gradient(150deg, rgba(255,255,255,.2), transparent 34%, rgba(80,12,0,.3)), var(--specks), var(--tray);
+    box-shadow: inset 0 0 0 5px var(--tray-dark), inset 0 0 0 7px rgba(255,190,170,.35), inset 0 10px 22px 4px rgba(70,10,0,.4), 0 18px 34px rgba(27,43,38,.34);
     scroll-margin-top: calc(var(--nav-h) + 16px);
   }
   .paper {
     position: relative;
     display: flex; flex-direction: column; min-height: 0;
     padding: 18px 16px 14px;
-    background: var(--paper); color: var(--ink);
+    background: linear-gradient(90deg, rgba(110,90,50,.16), transparent 7% 93%, rgba(110,90,50,.16)), var(--grain), var(--paper); color: var(--ink);
+    box-shadow: 0 7px 12px -2px rgba(60,8,0,.45);
     font: .9rem/1.45 var(--till);
   }
   .paper::after {
@@ -155,6 +348,9 @@
   .lines { overflow-y: auto; min-height: 60px; }
   .lines li { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 7px 2px; align-items: center; }
   .lines li + li { border-top: 1px solid #ece7d8; }
+  .lines li.gold { background: linear-gradient(90deg, #ffe9a6, #fff6d8); box-shadow: -6px 0 #ffe9a6, 6px 0 #fff6d8; font-weight: 700; }
+  .lines li.new { animation: print .45s .45s backwards cubic-bezier(.2, .9, .3, 1.2); }
+  @keyframes print { from { transform: translateY(-14px); opacity: 0; } }
   .lines .what { overflow-wrap: anywhere; }
   .lines .sum { color: #6a675c; font-variant-numeric: tabular-nums; }
   .lines button {
@@ -173,9 +369,10 @@
     border: 3px solid var(--tray); border-radius: 6px; color: var(--tray);
     font: 700 1.6rem/1.3 var(--sign);
     transform: rotate(-5deg);
-    animation: stamp .22s ease-out;
+    mask: var(--worn); /* ink that did not reach everywhere */
+    animation: stamp .34s cubic-bezier(.5, 0, .9, .6);
   }
-  @keyframes stamp { from { transform: rotate(-5deg) scale(1.7); opacity: 0; } }
+  @keyframes stamp { from { transform: rotate(14deg) scale(3.4); opacity: 0; } }
 
   /* Payment */
   .pay { display: grid; gap: 12px; }
@@ -184,9 +381,10 @@
   .methods label {
     display: flex; align-items: center; gap: 9px;
     padding: 10px 12px; border-radius: 8px;
-    background: var(--tray-dark); font-weight: 600; cursor: pointer;
+    background: linear-gradient(rgba(60,8,0,.35), rgba(255,255,255,.06)), var(--tray-dark); font-weight: 600; cursor: pointer;
+    transition: background-color .2s, scale .2s;
   }
-  .methods label:has(:checked) { background: #fff; color: var(--ink); }
+  .methods label:has(:checked) { background: linear-gradient(#fff, #e9f1ec); color: var(--ink); box-shadow: 0 0 0 2px var(--butter), 0 0 18px rgba(255,217,112,.6); }
   .methods input { accent-color: var(--green); width: 17px; height: 17px; margin: 0; }
   .cash label { display: block; font-weight: 600; margin-bottom: 5px; }
   .cash input {
@@ -203,9 +401,12 @@
   dialog {
     width: min(400px, calc(100vw - 32px)); padding: 24px;
     border: 0; border-radius: 16px; color: var(--ink);
+    background: var(--grain), linear-gradient(#fff, #edf5f0);
+    animation: pop .35s cubic-bezier(.2, 1.5, .4, 1);
     box-shadow: 0 24px 60px rgba(15,53,46,.35);
   }
-  dialog::backdrop { background: rgba(15,53,46,.55); }
+  @keyframes pop { from { transform: translateY(30px) scale(.85); opacity: 0; } }
+  dialog::backdrop { background: radial-gradient(circle, rgba(15,53,46,.45), rgba(4,17,14,.8)); }
   dialog h2 { font: 600 1.4rem/1.25 var(--sign); margin-bottom: 14px; }
   .extras { display: grid; gap: 8px; }
   .extras label {
@@ -219,13 +420,140 @@
   .actions { display: flex; gap: 8px; margin-top: 18px; }
   .actions .btn:last-child { flex: 1; }
 
+  /* The moment the secret burger is found. The burger lands at .85s. */
+  html:has(.reveal[open]) { overflow: hidden; }
+  html:has(.reveal[open]) :is(.top, .nav, .page, .lamp) { visibility: hidden; } /* covered anyway, so do not draw it */
+  .reveal {
+    width: 100vw; height: 100dvh; max-width: none; max-height: none;
+    padding: 24px; border-radius: 0; overflow: hidden;
+    color: #fff; text-align: center;
+    background: radial-gradient(circle at 50% 42%, #2c8a73, #0f3c33 40%, #03100d 85%);
+    animation: none;
+  }
+  .reveal[open] { display: grid; place-items: center; }
+  .reveal::backdrop { background: #04110e; }
+  @keyframes fade { from { opacity: 0; } }
+  .rays {
+    position: absolute; left: 50%; top: 42%;
+    width: 150vmax; height: 150vmax; margin: -75vmax; max-width: none;
+    will-change: transform;
+    animation: spin 46s linear infinite, open .7s .85s backwards ease-out;
+  }
+  .rays + .rays { animation: spin 70s linear infinite reverse, open .9s .85s backwards ease-out; }
+  @keyframes spin { to { transform: rotate(1turn); } }
+  @keyframes open { from { opacity: 0; scale: .1; } }
+  .clouds { position: absolute; inset: 0; overflow: hidden; opacity: .6; }
+  .reveal::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 45%, transparent 48%, rgba(1,8,6,.82)); }
+  .flare { position: absolute; left: 50%; top: 42%; width: 150vw; height: 12px; margin: -6px -75vw; opacity: 0; background: radial-gradient(closest-side, #fff, rgba(255,214,102,.75) 32%, transparent); animation: flare 1.3s .85s ease-out; }
+  @keyframes flare { from { transform: scale(.1, 5); opacity: 1; } to { transform: scale(1.1, .2); opacity: 0; } }
+  .stage { position: relative; z-index: 1; display: grid; justify-items: center; }
+  .hero { position: relative; width: min(44vh, 78vw, 400px); aspect-ratio: 1; perspective: 1100px; }
+  .hero :is(img, svg) { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .hero img { filter: none; animation: bob 2.6s ease-in-out infinite alternate; }
+  #revealPicture { height: 100%; animation: ascend 1.15s cubic-bezier(.3, .1, .4, 1); }
+  @keyframes ascend {
+    0% { transform: rotateY(0) scale(.02); }
+    55% { transform: translateY(-13vh) rotateY(860deg) scale(1.3); }
+    74% { transform: translateY(3%) rotateY(1080deg) scale(1.16, .84); }
+    88% { transform: translateY(-3%) rotateY(1080deg) scale(.96, 1.05); }
+    100% { transform: rotateY(1080deg); }
+  }
+  .glow, .wave { position: absolute; border-radius: 50%; }
+  .glow { inset: -34%; background: radial-gradient(closest-side, rgba(255,217,112,.62), rgba(242,183,31,.2) 55%, transparent); animation: pulse 2.2s infinite alternate ease-in-out, fade .5s .85s backwards; }
+  @keyframes pulse { to { transform: scale(1.14); } }
+  .wave { inset: 8%; border: 10px solid var(--butter); opacity: 0; animation: wave 1.1s .85s ease-out; }
+  .wave + .wave { animation-delay: 1.03s; border-width: 4px; }
+  @keyframes wave { from { transform: scale(.3); opacity: 1; } to { transform: scale(4.2); opacity: 0; } }
+  .flash { position: absolute; inset: 0; background: #fff6cf; opacity: 0; pointer-events: none; z-index: 2; animation: flash .6s ease-out, flash .7s .85s ease-out; }
+  @keyframes flash { from { opacity: .95; } }
+  .reveal h2 {
+    margin: 26px 0 12px;
+    font: 700 clamp(2.3rem, 6.4vw, 4.6rem)/1.02 var(--sign);
+    color: var(--butter);
+    filter: drop-shadow(0 2px 0 #b8780d) drop-shadow(0 3px 0 #7c4a06) drop-shadow(0 8px 10px rgba(0,0,0,.6));
+  }
+  .reveal h2 span { display: inline-block; }
+  .reveal h2 span span {
+    color: transparent;
+    background: linear-gradient(rgba(255,251,230,.95), rgba(255,217,112,.5) 45%, rgba(214,140,10,.35) 62%, rgba(255,240,170,.8)), var(--foil) calc(var(--i) * -30px) 0 / 260px;
+    background-clip: text; -webkit-background-clip: text;
+    animation: letter .5s calc(1s + var(--i) * 32ms) backwards cubic-bezier(.2, 1.7, .4, 1);
+  }
+  @keyframes letter { from { transform: translateY(60px) rotate(18deg) scale(.2); opacity: 0; } }
+  .reveal p { font: 600 clamp(1.15rem, 2.4vw, 1.6rem)/1.3 var(--sign); animation: fade .4s 1.7s backwards; }
+  .reveal .cost { font-size: clamp(1.5rem, 3.4vw, 2.3rem); font-variant-numeric: tabular-nums; }
+  .reveal .btn { margin-top: 24px; min-height: 54px; padding-inline: 32px; font-size: 1.22rem; animation: fade .4s 2.3s backwards; }
+
+  /* The build-up. --power goes from 0 to 1 as more keys of the secret code are right. */
+  @property --power { syntax: "<number>"; inherits: true; initial-value: 0; }
+  .charge {
+    position: fixed; inset: 0;
+    width: 100vw; height: 100dvh; max-width: none; max-height: none;
+    margin: 0; padding: 0; border: 0; overflow: hidden; pointer-events: none;
+    color: #fff;
+    background: none;
+    opacity: 0; transition: --power .3s ease-out, opacity .35s;
+  }
+  .charge.on { opacity: 1; }
+  .charge:popover-open { display: grid; align-content: center; justify-items: center; gap: 7vh; }
+  /* Drawn once and then only faded, moved and scaled, because that costs the least. */
+  .dark, .edge, .core, .core > *, .core svg, .keys, .hit { will-change: transform, opacity; }
+  html:has(.charge.on) :is(.top, .nav, .page) { will-change: transform; transition: opacity .25s; }
+  html:has(.charge.deep) :is(.top, .nav, .page) { opacity: 0; } /* too dark to see, so do not draw it */
+  .dark { position: absolute; inset: 0; opacity: calc(var(--power) * 1.08); background: radial-gradient(circle at 50% 44%, rgba(38,122,101,.82), rgb(3,16,13) 65%); }
+  .edge { position: absolute; inset: 0; opacity: calc(.2 + var(--power)); mask: radial-gradient(ellipse at 50% 45%, transparent 26%, #000 86%); }
+  .edge .cloud { animation-duration: 9s; }
+  .core { position: relative; width: min(40vh, 66vw, 370px); aspect-ratio: 1; scale: calc(.5 + var(--power) * .55); opacity: calc(var(--power) * 3.4); }
+  .aura { position: absolute; inset: -60%; border-radius: 50%; opacity: calc(var(--power) * 1.1); background: radial-gradient(closest-side, rgba(255,240,180,.95), rgba(255,190,40,.42) 38%, transparent); animation: pulse .5s infinite alternate ease-in-out; }
+  .orbit { position: absolute; inset: -14%; border-radius: 50%; opacity: var(--power); background: conic-gradient(transparent 8%, var(--gold) 30%, #fff 33%, transparent 34% 58%, var(--gold) 80%, #fff 83%, transparent 84%); mask: radial-gradient(closest-side, transparent 95%, #000 96%); animation: spin 1.5s linear infinite; }
+  .orbit + .orbit { inset: -27%; animation: spin 2.3s linear infinite reverse; }
+  #chargePicture { position: absolute; inset: 0; }
+  .core svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: rumble .14s linear infinite; }
+  @keyframes rumble {
+    25% { translate: calc(var(--power) * 6px) calc(var(--power) * -5px); }
+    50% { translate: calc(var(--power) * -5px) calc(var(--power) * 4px); }
+    75% { translate: calc(var(--power) * 3px) calc(var(--power) * 6px); }
+  }
+  .ghost * { fill: none; stroke: var(--butter); stroke-width: .7; stroke-dasharray: 2.5 2; opacity: .5; }
+  .part { opacity: 0; }
+  .part.on { opacity: 1; animation: slam .2s cubic-bezier(.6, 0, 1, .7); }
+  @keyframes slam { from { transform: translateY(-70px); opacity: 0; } }
+  .ring { position: absolute; inset: 0; border: 7px solid var(--butter); border-radius: 50%; }
+  .keys { position: relative; display: flex; gap: 8px; opacity: calc(var(--power) * 3.4); }
+  .keys li {
+    display: grid; place-items: center;
+    width: clamp(26px, 7.2vw, 52px); aspect-ratio: 1; border-radius: 9px;
+    font: 700 clamp(1rem, 3.4vw, 1.6rem)/1 var(--sign);
+    background: rgba(2,12,10,.6);
+    box-shadow: inset 0 0 0 2px rgba(255,217,112,.4), inset 0 5px 9px rgba(0,0,0,.6);
+  }
+  .keys li.on {
+    color: #1f1503;
+    background: linear-gradient(rgba(255,251,230,.85), rgba(255,217,112,.2) 55%, rgba(138,84,8,.3)), var(--foil) 0 0 / 160px;
+    box-shadow: inset 0 0 0 1px #fff6cf, 0 5px 0 #7c4a06, 0 0 26px rgba(255,196,50,.9);
+    animation: cap .3s cubic-bezier(.2, 2, .4, 1);
+  }
+  @keyframes cap { from { transform: translateY(-14px) scale(1.7); } }
+  .charge.wrong .keys li { color: #fff; background: var(--tray); box-shadow: 0 0 22px rgba(255,70,40,.9); }
+  .hit { position: absolute; left: 50%; top: 42%; width: 200px; margin: -100px; text-align: center; font: 700 170px/200px var(--sign); color: #fff6cf; text-shadow: 0 0 30px #ffb52e, 0 0 80px #ff7a18; opacity: 0; }
+
+  /* Flying food, coins and confetti */
+  .flying { position: fixed; z-index: 20; pointer-events: none; }
+  #sky {
+    position: fixed; inset: 0; z-index: 30;
+    width: 100vw; height: 100vh; max-width: none; max-height: none;
+    margin: 0; padding: 0; border: 0; overflow: hidden;
+    background: transparent; pointer-events: none;
+  }
+
   /* Messages and the phone order bar */
   .toast {
     position: fixed; left: 50%; bottom: 24px; z-index: 10;
     transform: translateX(-50%);
     width: max-content; max-width: calc(100vw - 32px);
     padding: 12px 18px; border-radius: 10px;
-    background: var(--ink); color: #fff; font-weight: 600; text-align: center;
+    background: linear-gradient(rgba(255,255,255,.14), transparent 50%), var(--grain), var(--ink); color: #fff; font-weight: 600; text-align: center;
+    box-shadow: 0 0 0 2px rgba(255,217,112,.7), 0 10px 26px rgba(5,20,17,.45);
     pointer-events: none;
   }
   .toast:empty { display: none; }
@@ -237,31 +565,72 @@
     .bar {
       position: fixed; inset: auto 0 0; z-index: 6;
       display: flex; justify-content: space-between; gap: 12px;
-      padding: 16px 24px; background: var(--tray); color: #fff;
+      padding: 16px 24px; background: linear-gradient(rgba(255,255,255,.2), transparent 45%, rgba(80,12,0,.3)), var(--specks), var(--tray); color: #fff;
+      box-shadow: 0 -4px 16px rgba(60,8,0,.4);
       font: 600 1.1rem/1.3 var(--sign); text-decoration: none;
       font-variant-numeric: tabular-nums;
     }
     .toast { bottom: 76px; }
   }
+  @media (max-width: 1160px) {
+    .plates { display: none; }
+  }
   @media (max-width: 520px) {
     .top-in, .nav-in, .page { padding-inline: 16px; }
-    .top-in { padding-block: 26px 22px; }
+    .top-in { padding-block: 26px 38px; }
     .nav-in { gap: 2px; }
     .nav a { padding-inline: 9px; font-size: .95rem; }
     .items { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-    .item { display: grid; grid-template-columns: 92px minmax(0, 1fr); column-gap: 14px; padding: 12px; }
-    .item svg { width: 92px; height: 92px; margin: 0; grid-row: 1 / span 3; align-self: center; }
+    .item { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 14px; padding: 12px 12px 12px 0; }
+    .dish { grid-row: 1 / span 3; height: auto; margin: -12px 0; }
+    .plate { width: 94px; height: 94px; }
     .price { margin-bottom: 8px; }
+    .item.gold { grid-template-columns: 104px minmax(0, 1fr); column-gap: 14px; padding: 18px 14px; }
+    .item.gold .plate { width: 104px; height: 104px; }
+    .cat h2 { font-size: 1.35rem; }
+    .item.gold h3 { font-size: 1.4rem; }
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    .stamp { animation: none; }
+    *, ::before, ::after { animation: none !important; transition: none !important; }
+    .item, .part.on { opacity: 1; }
   }
 </style>
 </head>
 <body>
 
-<header class="top">
+<svg class="defs" aria-hidden="true"><defs>
+  <radialGradient id="rim" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#fff"/><stop offset=".65" stop-color="#f4f8f5"/><stop offset="1" stop-color="#c4d2ca"/></radialGradient>
+  <radialGradient id="well" cx=".56" cy=".62" r=".62"><stop offset="0" stop-color="#eaf4f7"/><stop offset=".72" stop-color="#cfe0e7"/><stop offset="1" stop-color="#a9c1cb"/></radialGradient>
+  <radialGradient id="light" cx=".28" cy=".2" r=".95"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#0b2a24" stop-opacity="0"/><stop offset="1" stop-color="#0b2a24" stop-opacity=".26"/></radialGradient>
+  <radialGradient id="darkWell" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#2a7f6b"/><stop offset=".7" stop-color="#11433a"/><stop offset="1" stop-color="#061c18"/></radialGradient>
+  <linearGradient id="goldRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6cf"/><stop offset=".28" stop-color="#f2b71f"/><stop offset=".5" stop-color="#8a5408"/><stop offset=".72" stop-color="#ffe48a"/><stop offset="1" stop-color="#b06f0c"/></linearGradient>
+  <linearGradient id="goldBun" x1=".25" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#fff3b5"/><stop offset=".3" stop-color="#ffd143"/><stop offset=".68" stop-color="#eba614"/><stop offset="1" stop-color="#b36f09"/></linearGradient>
+  <linearGradient id="goldBase" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd143"/><stop offset=".45" stop-color="#e39d12"/><stop offset="1" stop-color="#935905"/></linearGradient>
+  <linearGradient id="goldMeat" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6e4206"/><stop offset=".3" stop-color="#d0870d"/><stop offset=".46" stop-color="#ffe08a"/><stop offset=".62" stop-color="#c47d0b"/><stop offset="1" stop-color="#5f3804"/></linearGradient>
+  <linearGradient id="goldLeaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a3"/><stop offset="1" stop-color="#d59a12"/></linearGradient>
+  <filter id="real" x="-10%" y="-10%" width="120%" height="125%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="3" seed="7" result="bumps"/>
+    <feColorMatrix in="bumps" values="0 0 0 0 .45 0 0 0 0 .2 0 0 0 0 .04 .28 0 0 0 -.11" result="spots"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.3" result="round"/>
+    <feSpecularLighting in="round" surfaceScale="3" specularConstant=".5" specularExponent="18" lighting-color="#fff" result="gloss"><feDistantLight azimuth="235" elevation="42"/></feSpecularLighting>
+    <feMerge result="over"><feMergeNode in="spots"/><feMergeNode in="gloss"/></feMerge>
+    <feComposite in="over" in2="SourceAlpha" operator="in" result="skin"/>
+    <feDropShadow in="SourceGraphic" dx="0" dy="3" stdDeviation="2" flood-color="#0f2822" flood-opacity=".5" result="body"/>
+    <feMerge><feMergeNode in="body"/><feMergeNode in="skin"/></feMerge>
+  </filter>
+  <filter id="hammered" x="-5%" y="-5%" width="110%" height="115%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".085" numOctaves="2" seed="4" result="bumps"/>
+    <feSpecularLighting in="bumps" surfaceScale="3.2" specularConstant=".85" specularExponent="22" lighting-color="#fff3b5" result="shine"><feDistantLight azimuth="235" elevation="50"/></feSpecularLighting>
+    <feComposite in="shine" in2="SourceAlpha" operator="in" result="skin"/>
+    <feComposite in="SourceGraphic" in2="skin" operator="arithmetic" k2="1" k3=".36"/>
+  </filter>
+</defs></svg>
+
+<div class="lamp" id="lamp"></div>
+
+<header class="top" id="top">
+  <div class="plates" id="plates" aria-hidden="true"></div>
   <div class="top-in">
     <h1>Welcome to the cafeteria!</h1>
     <p>Pick what you like, then pay by cash or card.</p>
@@ -332,6 +701,36 @@
   </form>
 </dialog>
 
+<dialog class="reveal" id="reveal" aria-labelledby="revealTitle">
+  <div class="clouds" id="clouds"></div>
+  <div class="flare"></div>
+  <form class="stage" id="stage" method="dialog">
+    <div class="hero">
+      <div class="glow"></div>
+      <div class="wave"></div><div class="wave"></div>
+      <div id="revealPicture"></div>
+    </div>
+    <h2 id="revealTitle" aria-label="Secret lunch unlocked!"></h2>
+    <p id="revealName"></p>
+    <p class="cost" id="revealPrice"></p>
+    <button class="btn golden">See it on the menu</button>
+  </form>
+  <div class="flash"></div>
+</dialog>
+
+<div class="charge" id="charge" popover="manual" aria-hidden="true">
+  <div class="dark"></div>
+  <div class="edge" id="edge"></div>
+  <div class="core" id="core">
+    <div class="aura"></div>
+    <div class="orbit"></div><div class="orbit"></div>
+    <div id="chargePicture"></div>
+  </div>
+  <ol class="keys" id="keys"></ol>
+</div>
+
+<canvas id="sky" popover="manual" aria-hidden="true"></canvas>
+
 <script>
 "use strict";
 
@@ -373,8 +772,39 @@ const PICTURES = {
   "Water": `<path d="M38 26h44l-6 70H44z" fill="#fff"/><path d="M40 42h40l-4.6 51H44.6z" fill="#7cc3e6"/><path d="M40 42h40l-.6 6H40.6z" fill="#b5e0f4"/><g fill="#e3f5fd" opacity=".9"><rect x="48" y="50" width="13" height="13" rx="3" transform="rotate(14 54 56)"/><rect x="62" y="60" width="12" height="12" rx="3" transform="rotate(-18 68 66)"/></g><path d="M38 26h44l-6 70H44z" fill="none" stroke="#7fa3b3" stroke-width="2.6" stroke-linejoin="round"/>`,
   "Soda": `<path d="M64 34l8-24 11 3" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><path d="M64 34l8-24 11 3" fill="none" stroke="#17493f" stroke-width="4" stroke-linejoin="round"/><path d="M38 40h44l-6 58H44z" fill="#c5432d"/><path d="M39.6 56h40.8l-2.2 21H41.8z" fill="#fff"/><circle cx="60" cy="66.5" r="7" fill="#c5432d"/><rect x="34" y="31" width="52" height="10" rx="4" fill="#f3f6f4" stroke="#b9c7bf" stroke-width="1.6"/>`
 };
+// The color behind each plate. A new item gets a soft green.
+const COLORS = {
+  "Pancakes": "#f3a63b", "Eggs": "#5cb8d6", "Cereal": "#f07f5a", "Bacon & Eggs": "#f6c33f",
+  "Pizza": "#3f9d6b", "Burger": "#f0713f", "Salad": "#f3b83e",
+  "Steak": "#d9583f", "Pasta": "#4a9c84", "Fish & Chips": "#3f9fc4",
+  "Fries": "#f5b32e", "Nuggets": "#e2604a", "Water": "#3fa9e0", "Soda": "#f0a63a"
+};
+const HOT = ["Pancakes", "Eggs", "Bacon & Eggs", "Pizza", "Burger", "Steak", "Pasta", "Fish & Chips", "Fries", "Nuggets"];
+const steam = `<svg class="steam" viewBox="0 0 60 70" aria-hidden="true"><path d="M12 66c-8-12 8-20 0-32s6-16 2-28"/><path d="M31 66c-8-12 8-20 0-32s6-16 2-28"/><path d="M49 66c-8-12 8-20 0-32s6-16 2-28"/></svg>`;
 const picture = name =>
-  `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="58" fill="#fff" stroke="#c9d6ce" stroke-width="2"/><circle cx="60" cy="60" r="49" fill="#d5e4ea"/>${PICTURES[name] || ""}</svg>`; // a new item without a picture gets an empty plate
+  `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="58" fill="url(#rim)" stroke="#bccac2" stroke-width="1.2"/><circle cx="60" cy="60" r="49" fill="url(#well)"/><g filter="url(#real)">${PICTURES[name] || ""}</g><circle cx="60" cy="60" r="49" fill="url(#light)"/></svg>`; // a new item without a picture gets an empty plate
+
+const spark = (x, y, r, wait) =>
+  `<g transform="translate(${x} ${y}) scale(${r})"><path class="spark" style="animation-delay:-${wait}s" d="M0-7C1-2 2-1 7 0 2 1 1 2 0 7-1 2-2 1-7 0-2-1-1-2 0-7z" fill="#fffbe6"/></g>`;
+const seed = (x, y, turn) =>
+  `<g transform="translate(${x} ${y}) rotate(${turn})"><ellipse cx=".5" cy="1" rx="3.7" ry="2.2" fill="#8a5408" opacity=".5"/><ellipse rx="3.6" ry="2.1" fill="#fffbe6"/></g>`;
+// The golden burger from the bottom up. In the build-up, every right key adds the next part.
+const GOLD_PARTS = [
+  `<path d="M27 80h66c0 10-6 15-14 15H41c-8 0-14-5-14-15z" fill="url(#goldBase)"/><path d="M33 84h52" stroke="#fff6cf" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>`,
+  `<rect x="24.5" y="66" width="71" height="14.5" rx="7.2" fill="url(#goldMeat)"/>`,
+  `<path d="M27 62h66l-9 7h-6l-7 11-8-11H51l-5 7-5-7h-8z" fill="#ffe680" stroke="#d9930f" stroke-width=".7" stroke-linejoin="round"/>`,
+  `<path d="M22 57h76c2 7-5 10-9 5.5-4 5-10.5 5-14.5 0-4 5-10.5 5-14.5 0-4 5-10.5 5-14.5 0-4 5-10.5 5-14.5 0C27 67 20 64 22 57z" fill="url(#goldLeaf)" stroke="#b36f09" stroke-width=".6"/>`,
+  `<path d="M25.5 57c0-21.5 15.5-33 34.5-33s34.5 11.5 34.5 33z" fill="url(#goldBun)"/><path d="M25.5 57c0-3 .3-5.4.9-7.8 11 5.4 56.2 5.4 67.2 0 .6 2.4.9 4.8.9 7.8z" fill="#8a5408" opacity=".38"/>`,
+  `${seed(62, 32, -4)}${seed(77, 39, 24)}${seed(63, 43, 6)}${seed(48, 44, -16)}${seed(81, 48.5, 12)}`,
+  `<path d="M32 46.5c3.2-9.5 10.5-15.6 21-17.5" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round" opacity=".92"/><path d="M89 48c-1-3.6-2.6-6.7-4.8-9.4" fill="none" stroke="#fff6cf" stroke-width="2.4" stroke-linecap="round" opacity=".75"/>`
+];
+const goldHalo = `<g class="halo"><ellipse cx="60" cy="19" rx="20" ry="5.6" fill="none" stroke="#ffd143" stroke-width="5" opacity=".4"/><ellipse cx="60" cy="19" rx="20" ry="5.6" fill="none" stroke="#fffbe6" stroke-width="2.8"/></g>`;
+const goldSparks = `${spark(20, 38, 1.1, 0)}${spark(101, 46, .9, .7)}${spark(95, 25, .6, 1.2)}${spark(17, 76, .65, .4)}${spark(103, 82, .7, 1.5)}`;
+const goldBurger = `<g transform="translate(0 6)" filter="url(#hammered)">${GOLD_PARTS.join("")}</g>`;
+const goldPicture = `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="58" fill="url(#goldRing)" filter="url(#hammered)"/><circle cx="60" cy="60" r="51" fill="url(#darkWell)" stroke="#5f3804" stroke-width="1"/><g transform="translate(9 9.5) scale(.85)">${goldBurger}</g></svg>`;
+const bigBurger = () => image(`<svg viewBox="12 8 96 96">${goldBurger}</svg>`, 760);
+const goldPlate = () => image(goldPicture, 460);
+const goldTwinkles = `<svg class="plate twinkles" viewBox="0 0 120 120" aria-hidden="true"><g transform="translate(9 9.5) scale(.85)">${goldHalo}${goldSparks}</g></svg>`;
 
 /* ---------- Page ---------- */
 const $ = id => document.getElementById(id);
@@ -384,12 +814,73 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 
+// Drawings and textures are drawn once and kept as images, which keeps the effects smooth.
+let drawQueue = Promise.resolve(); // one at a time, with a pause so the page never freezes
+function drawOnce(svg, size) {
+  const drawn = drawQueue.then(async () => {
+    const drawing = new Image();
+    drawing.src = "data:image/svg+xml," + encodeURIComponent(svg);
+    await drawing.decode();
+    const canvas = el("canvas", { width: size, height: size });
+    canvas.getContext("2d", { willReadFrequently: true }).drawImage(drawing, 0, 0, size, size);
+    // canvas.toBlob() would wait for a quiet moment, which never comes while things move.
+    return URL.createObjectURL(await (await fetch(canvas.toDataURL())).blob());
+  });
+  drawQueue = drawn.then(() => new Promise(done => setTimeout(done)));
+  return drawn;
+}
+const drawings = {}; // each picture is drawn only once
+function image(svg, size) {
+  const colors = document.querySelector(".defs").innerHTML;
+  drawings[svg] ??= drawOnce(svg.replace(/<svg ([^>]*)>/, `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" $1>${colors}`), size);
+  const node = el("img", { className: "plate", alt: "", draggable: false });
+  drawings[svg].then(address => { node.src = address; });
+  return node;
+}
+function dish(name) {
+  const plate = el("div", { className: "dish" }, image(picture(name), 340));
+  if (HOT.includes(name)) plate.insertAdjacentHTML("beforeend", steam);
+  return plate;
+}
+
+// Textures: name: [size, sharpness, drawing]
+const TEXTURES = {
+  wallTiles: [360, 2, `<svg xmlns='http://www.w3.org/2000/svg' width='360' height='360'><linearGradient id='g' x2='1' y2='1'><stop stop-color='#fff'/><stop offset='.42' stop-color='#fff' stop-opacity='.1'/><stop offset='1' stop-color='#17493f' stop-opacity='.17'/></linearGradient><pattern id='p' width='72' height='72' patternUnits='userSpaceOnUse'><rect width='72' height='72' fill='#b9c9c0'/><rect x='1.5' y='1.5' width='69' height='69' rx='5' fill='#e2eee7'/></pattern><pattern id='q' width='72' height='72' patternUnits='userSpaceOnUse'><rect x='1.5' y='1.5' width='69' height='69' rx='5' fill='url(#g)'/><path d='M8 5.5h34M5.5 8v16' stroke='#fff' stroke-width='2.4' stroke-linecap='round'/></pattern><rect width='360' height='360' fill='url(#p)'/><rect x='73.5' y='1.5' width='69' height='69' rx='5' fill='#cfe3d8' opacity='0.8'/><rect x='217.5' y='145.5' width='69' height='69' rx='5' fill='#cfe3d8' opacity='0.8'/><rect x='1.5' y='217.5' width='69' height='69' rx='5' fill='#d6e8de' opacity='0.9'/><rect x='289.5' y='289.5' width='69' height='69' rx='5' fill='#d6e8de' opacity='0.9'/><rect x='145.5' y='73.5' width='69' height='69' rx='5' fill='#ffd970' opacity='0.3'/><g transform='translate(180 108)' fill='#c5432d' opacity='.3'><path transform='rotate(0)' d='M0-4c-11-8-9-21 0-26 9 5 11 18 0 26z'/><path transform='rotate(90)' d='M0-4c-11-8-9-21 0-26 9 5 11 18 0 26z'/><path transform='rotate(180)' d='M0-4c-11-8-9-21 0-26 9 5 11 18 0 26z'/><path transform='rotate(270)' d='M0-4c-11-8-9-21 0-26 9 5 11 18 0 26z'/><circle r='4'/></g><rect x='289.5' y='217.5' width='69' height='69' rx='5' fill='#a9d3c3' opacity='0.55'/><g transform='translate(324 252)' fill='#17493f' opacity='.3'><path transform='rotate(0)' d='M0-4c-11-8-9-21 0-26 9 5 11 18 0 26z'/><path transform='rotate(90)' d='M0-4c-11-8-9-21 0-26 9 5 11 18 0 26z'/><path transform='rotate(180)' d='M0-4c-11-8-9-21 0-26 9 5 11 18 0 26z'/><path transform='rotate(270)' d='M0-4c-11-8-9-21 0-26 9 5 11 18 0 26z'/><circle r='4'/></g><rect width='360' height='360' fill='url(#q)'/></svg>`],
+  smoke: [700, 0.7, `<svg xmlns='http://www.w3.org/2000/svg' width='700' height='700'><filter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.005 .008' numOctaves='5' seed='8' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 3.4 0 0 0 -1.45'/></filter><rect width='700' height='700' filter='url(#f)'/></svg>`],
+  goldSmoke: [700, 0.7, `<svg xmlns='http://www.w3.org/2000/svg' width='700' height='700'><filter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.005 .008' numOctaves='5' seed='21' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 .7 0 0 0 .33 .6 0 0 0 -.14 4 0 0 0 -1.7'/></filter><rect width='700' height='700' filter='url(#f)'/></svg>`],
+  foil: [320, 1, `<svg xmlns='http://www.w3.org/2000/svg' width='320' height='320'><filter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.012 .16' numOctaves='3' seed='9' stitchTiles='stitch'/><feDiffuseLighting lighting-color='#ffc93c' surfaceScale='1.3' diffuseConstant='1.2'><feDistantLight azimuth='235' elevation='56'/></feDiffuseLighting></filter><rect width='320' height='320' filter='url(#f)'/></svg>`],
+  grain: [180, 2, `<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 .1 0 0 0 0 .08 .3 0 0 0 -.115'/></filter><rect width='180' height='180' filter='url(#f)'/></svg>`],
+  specks: [220, 2, `<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.42' numOctaves='2' seed='5' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 .86 0 0 0 0 .74 11 0 0 0 -7.1'/></filter><rect width='220' height='220' filter='url(#f)'/></svg>`],
+  worn: [160, 2, `<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.09 .16' numOctaves='4' seed='12' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -7 0 0 0 5.2'/></filter><rect width='160' height='160' filter='url(#f)'/></svg>`]
+};
+function drawTexture(name) {
+  const [size, sharp, svg] = TEXTURES[name];
+  return drawOnce(svg, Math.round(size * sharp));
+}
+function useTextures(...names) {
+  for (const name of names) {
+    drawTexture(name).then(address => {
+      document.documentElement.style.setProperty("--" + name, `image-set(url("${address}") ${TEXTURES[name][1]}x)`);
+    });
+  }
+}
+const smokes = {};
+function cloud(name) {
+  smokes[name] ??= drawTexture(name);
+  const node = el("img", { className: "cloud", alt: "" });
+  smokes[name].then(address => { node.src = address; });
+  return node;
+}
+useTextures("wallTiles", "grain", "specks");
+$("top").prepend(cloud("smoke"));
+
 let order = { lines: [] }; // what Back_end.py last said
 let state = "ordering"; // "ordering" -> "processing" -> "paid"
 
 let toastTimer;
 function toast(text) {
   $("toast").textContent = text;
+  if (!calm()) $("toast").animate([{ translate: "0 60px", scale: .7, opacity: 0 }, { translate: "0 0", scale: 1, opacity: 1 }], { duration: 320, easing: "cubic-bezier(.2, 1.6, .4, 1)" });
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { $("toast").textContent = ""; }, 3500);
 }
@@ -397,7 +888,7 @@ function toast(text) {
 // The whole screen does the 67, with the same movement as Google's "67" search:
 // one side goes up while the other goes down, like the two hands.
 function do67() {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (calm()) return;
   const steps = [[0, 0], [.1, 10], [.25, -10], [.4, 10], [.55, -10], [.7, 10], [.85, -10], [1, 0]];
   for (const part of document.querySelectorAll(".top, .nav, .page, .bar")) {
     // Every part tilts around the middle of the screen, so they move as one piece.
@@ -420,12 +911,16 @@ function buildMenu(menu) {
     $("nav").append(el("a", { href: "#" + id, textContent: category }));
 
     const list = el("ul", { className: "items" });
-    for (const { name, price } of items) list.append(buildItem(name, price));
+    items.forEach(({ name, price }, place) => {
+      const card = buildItem(name, price);
+      card.style.setProperty("--i", place);
+      list.append(card);
+    });
     $("menu").append(el("section", { className: "cat", id }, el("h2", { textContent: category }), list));
   });
 }
 
-function buildItem(name, price) {
+function buildItem(name, price, secret = false) {
   const input = el("input", { type: "text", inputMode: "numeric", value: "1", maxLength: 4, autocomplete: "off", ariaLabel: `Quantity of ${name}` });
   const step = by => {
     const now = Number(westernDigits(input.value.trim())) || 0;
@@ -439,14 +934,14 @@ function buildItem(name, price) {
       el("button", { type: "button", textContent: "−", ariaLabel: `One less ${name}`, onclick: () => step(-1) }),
       input,
       el("button", { type: "button", textContent: "+", ariaLabel: `One more ${name}`, onclick: () => step(1) })),
-    el("button", { className: "btn", textContent: "Add", ariaLabel: `Add ${name} to cart` }));
+    el("button", { className: secret ? "btn golden" : "btn", textContent: "Add", ariaLabel: `Add ${name} to cart` }));
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
     if (state === "processing") return toast("Processing card payment...");
 
     // After a paid order, the next item goes into a fresh one.
-    const start = state === "paid" ? await ask("start") : { id: orderId };
+    const start = state === "paid" ? await startOrder() : { id: orderId };
     const request = { order: start.id, item: name, quantity: input.value };
     let answer = start.problem ? start : await ask("add", request);
     if (answer.choose) {
@@ -467,13 +962,31 @@ function buildItem(name, price) {
     input.value = "1";
     render(answer);
     $("lines").lastElementChild.scrollIntoView({ block: "nearest", container: "nearest" });
-    if (Number(westernDigits(request.quantity)) === 67) do67();
+    $("lines").lastElementChild.classList.add("new");
+
+    const quantity = Number(westernDigits(request.quantity));
+    flyToTray(card, quantity);
+    const button = middleOf(form.querySelector(".btn"));
+    if (secret) burst(...button, 45, ["coin", "coin", "star"], 780);
+    else burst(...button, 16, ["paper", "star"], 460, [COLORS[name] || "#7fb8a4", "#ffffff", "#ffd970"]);
+    if (quantity === 67) do67();
   });
 
-  const card = el("li", { className: "item" });
-  card.innerHTML = picture(name);
-  card.append(
+  const card = el("li", { className: secret ? "item gold" : "item" });
+  card.style.setProperty("--food", secret ? "#f2b71f" : COLORS[name] || "#7fb8a4");
+  tiltWithMouse(card);
+  let plate;
+  if (secret) {
+    plate = el("div", { className: "dish" }, goldPlate());
+    plate.insertAdjacentHTML("beforeend", goldTwinkles);
+    card.append(el("div", { className: "rim" }), el("div", { className: "haze" }, cloud("goldSmoke")));
+  } else {
+    plate = dish(name);
+    whenSeen.observe(card);
+  }
+  card.append(plate,
     el("h3", { textContent: name }),
+    ...(secret ? [el("p", { className: "note", textContent: "Only for those who know the code." })] : []),
     el("p", { className: "price", textContent: `${price} SAR` }),
     form);
   return card;
@@ -511,7 +1024,7 @@ function render(latest = order) {
   $("empty").hidden = hasItems;
   $("lines").hidden = $("totals").hidden = !hasItems;
   $("lines").replaceChildren(...order.lines.map(({ name, quantity, price }, index) => {
-    const line = el("li", {},
+    const line = el("li", { className: name === goldName ? "gold" : "" },
       el("span", { className: "what", textContent: `${index + 1}. ${name}` }),
       el("span", { className: "sum", textContent: `x${quantity}  ${price} SAR` }));
     if (!paid) line.append(el("button", {
@@ -523,12 +1036,13 @@ function render(latest = order) {
   $("subtotal").textContent = `${order.subtotal} SAR`;
   $("taxLabel").textContent = order.taxLabel;
   $("tax").textContent = `${order.tax} SAR`;
-  $("total").textContent = `${order.total} SAR`;
+  countUp($("total"), order.total, 0, parseFloat($("total").textContent) || 0, 450);
 
   $("pay").hidden = !hasItems || paid;
   $("paid").hidden = $("newOrder").hidden = !paid;
   $("payFields").disabled = $("cash").disabled = $("payBtn").disabled = state === "processing";
   $("payBtn").textContent = `Pay ${order.total} SAR`;
+  $("payBtn").ariaBusy = state === "processing";
 
   const count = order.lines.reduce((n, line) => n + line.quantity, 0);
   $("barCount").textContent = `View order (${count})`;
@@ -566,6 +1080,7 @@ $("pay").addEventListener("submit", async event => {
     render();
     $("payStatus").textContent = answer.problem;
     if (!byCard) $("cash").select();
+    shake(9, $("order"));
     return;
   }
   state = "paid";
@@ -573,10 +1088,11 @@ $("pay").addEventListener("submit", async event => {
   $("payStatus").textContent = "";
   render(answer);
   $("orderTitle").focus({ preventScroll: true });
+  celebratePayment();
 });
 
 $("newOrder").addEventListener("click", async () => {
-  const answer = await ask("start");
+  const answer = await startOrder();
   if (answer.problem) return toast(answer.problem);
   orderId = answer.id;
   state = "ordering";
@@ -585,6 +1101,553 @@ $("newOrder").addEventListener("click", async () => {
   $("menu").scrollIntoView();
 });
 $("extrasCancel").addEventListener("click", () => $("extras").close());
+
+/* ---------- Effects ---------- */
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Coins and stars are drawn once here, then copied, which keeps them sharp and fast.
+function sprite(size, paint) {
+  const canvas = el("canvas", { width: size, height: size });
+  const pen = canvas.getContext("2d");
+  pen.translate(size / 2, size / 2);
+  paint(pen, size / 2);
+  return canvas;
+}
+const coin = sprite(128, (pen, r) => {
+  const disc = (radius, from, to) => {
+    const shade = pen.createLinearGradient(-r, -r, r, r);
+    shade.addColorStop(0, from);
+    shade.addColorStop(1, to);
+    pen.fillStyle = shade;
+    pen.beginPath();
+    pen.arc(0, 0, radius, 0, 7);
+    pen.fill();
+  };
+  disc(r - 2, "#fff3b5", "#8a5408");
+  disc(r - 10, "#d9930f", "#ffe48a");
+  disc(r - 15, "#ffd143", "#e39d12");
+  pen.font = "700 56px Bahnschrift, 'Segoe UI', sans-serif";
+  pen.textAlign = "center";
+  pen.textBaseline = "middle";
+  pen.fillStyle = "#fff6cf";
+  pen.fillText("67", 0, 6);
+  pen.fillStyle = "#935905";
+  pen.fillText("67", 0, 3);
+});
+const star = sprite(96, (pen, r) => {
+  const glow = pen.createRadialGradient(0, 0, 0, 0, 0, r);
+  glow.addColorStop(0, "rgba(255,246,207,.95)");
+  glow.addColorStop(.25, "rgba(255,217,112,.45)");
+  glow.addColorStop(1, "rgba(242,183,31,0)");
+  pen.fillStyle = glow;
+  pen.fillRect(-r, -r, r * 2, r * 2);
+  pen.fillStyle = "#fff";
+  pen.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const reach = i % 2 ? r * .12 : r * .8;
+    pen.lineTo(Math.cos(i * Math.PI / 4) * reach, Math.sin(i * Math.PI / 4) * reach);
+  }
+  pen.fill();
+});
+const ember = sprite(48, (pen, r) => {
+  const glow = pen.createRadialGradient(0, 0, 0, 0, 0, r);
+  glow.addColorStop(0, "#fffbe6");
+  glow.addColorStop(.22, "rgba(255,210,90,.95)");
+  glow.addColorStop(.5, "rgba(255,140,30,.35)");
+  glow.addColorStop(1, "rgba(255,110,10,0)");
+  pen.fillStyle = glow;
+  pen.fillRect(-r, -r, r * 2, r * 2);
+});
+// Light rays. Each ray is a few slices on top of each other, so its edges are soft.
+function rays(count, width, color) {
+  const canvas = sprite(1000, (pen, r) => {
+    const light = pen.createRadialGradient(0, 0, 0, 0, 0, r);
+    light.addColorStop(.08, `rgba(${color}, 0)`);
+    light.addColorStop(.25, `rgba(${color}, .19)`);
+    light.addColorStop(.9, `rgba(${color}, 0)`);
+    pen.fillStyle = light;
+    for (let i = 0; i < count * 5; i++) {
+      const middle = Math.floor(i / 5) / count * 2 * Math.PI;
+      const side = width * (i % 5 + 1) / 5;
+      pen.beginPath();
+      pen.moveTo(0, 0);
+      pen.arc(0, 0, r, middle - side, middle + side);
+      pen.fill();
+    }
+  });
+  canvas.className = "rays";
+  return canvas;
+}
+$("clouds").after(rays(20, .09, "255, 196, 50"), rays(23, .03, "255, 246, 207"));
+
+const PAPER = ["#ffd970", "#c5432d", "#17493f", "#7cc3e6", "#ffffff", "#6fb552"];
+
+// drag slows a bit down, fall is how hard it is pulled down, glow makes it shine and fade.
+const KINDS = {
+  coin: { image: coin, size: [24, 50], life: [6, 6], drag: .995, fall: 1100 },
+  paper: { size: [8, 15], life: [6, 6], drag: .975, fall: 520 },
+  star: { image: star, size: [20, 62], life: [.6, 1.5], drag: .965, fall: 120, glow: true },
+  ember: { image: ember, size: [8, 26], life: [.8, 2.4], drag: .985, fall: -160, glow: true },
+  pull: { image: ember, size: [14, 38], life: [.35, .6], drag: 1, fall: 0, glow: true }
+};
+
+const sky = $("sky");
+const skyPen = sky.getContext("2d");
+const random = (low, high) => low + Math.random() * (high - low);
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const nap = time => new Promise(done => setTimeout(done, time));
+let bits = [];
+let bolts = [];
+let lastFrame = 0;
+
+// Bits fly out from (x, y), mostly upwards.
+function burst(x, y, count, kinds, power = 700, colors) {
+  if (calm()) return;
+  for (let i = 0; i < count; i++) {
+    const angle = random(-Math.PI, 0) + random(-.5, .5);
+    const speed = power * random(.25, 1);
+    addBit(pick(kinds), x, y, Math.cos(angle) * speed, Math.sin(angle) * speed - power * .25, 0, colors);
+  }
+  startSky();
+}
+
+function rain(count, kinds, seconds) {
+  if (calm()) return;
+  for (let i = 0; i < count; i++) {
+    addBit(pick(kinds), random(0, innerWidth), -60, random(-50, 50), random(60, 260), random(0, seconds));
+  }
+  startSky();
+}
+
+// Sparks from all around are pulled into (x, y).
+function gather(x, y, count, wait = 0) {
+  for (let i = 0; i < count; i++) {
+    const angle = random(0, 7);
+    const far = random(200, Math.max(innerWidth, innerHeight) * .6);
+    const bit = addBit("pull", x + Math.cos(angle) * far, y + Math.sin(angle) * far, 0, 0, random(0, wait));
+    bit.vx = (x - bit.x) / bit.life;
+    bit.vy = (y - bit.y) / bit.life;
+  }
+  if (!lastFrame) startSky();
+}
+
+// Lightning from somewhere outside the screen into (x, y).
+function strike(x, y) {
+  const angle = random(0, 7);
+  const far = Math.hypot(innerWidth, innerHeight) * .6;
+  let side = 0;
+  const points = Array.from({ length: 31 }, (_, i) => {
+    const left = far * (1 - i / 30);
+    side = i === 30 ? 0 : side * .8 + random(-24, 24); // wanders, then hits
+    return [x + Math.cos(angle) * left - Math.sin(angle) * side, y + Math.sin(angle) * left + Math.cos(angle) * side];
+  });
+  bolts.push({ points, age: 0, life: random(.16, .36) });
+}
+
+function addBit(kind, x, y, vx, vy, wait = 0, colors = PAPER) {
+  const { size, life } = KINDS[kind];
+  const bit = {
+    kind, x, y, vx, vy, wait, age: 0, life: random(...life), size: random(...size),
+    turn: random(0, 7), spin: random(-5, 5), flip: random(0, 7), flipSpeed: random(5, 12),
+    color: pick(colors)
+  };
+  bits.push(bit);
+  return bit;
+}
+
+function startSky() {
+  if (!sky.matches(":popover-open")) sky.showPopover();
+  const sharp = Math.min(devicePixelRatio, innerWidth > 700 ? 1 : 1.5); // sparks are soft, so this is enough
+  const width = Math.round(innerWidth * sharp);
+  const height = Math.round(innerHeight * sharp);
+  if (sky.width !== width || sky.height !== height) {
+    sky.width = width;
+    sky.height = height;
+    skyPen.scale(sharp, sharp);
+  }
+  if (!lastFrame) requestAnimationFrame(now => { lastFrame = now; drawSky(now); });
+}
+
+// What opened last is on top, so the sparks open again after it.
+function raiseSky() {
+  if (!sky.matches(":popover-open")) return;
+  sky.hidePopover();
+  sky.showPopover();
+}
+
+function drawSky(now) {
+  const time = Math.min(.04, (now - lastFrame) / 1000);
+  lastFrame = now;
+  skyPen.clearRect(0, 0, innerWidth, innerHeight);
+  for (const bit of bits) {
+    if ((bit.wait -= time) > 0) continue;
+    const { image, drag, fall, glow } = KINDS[bit.kind];
+    const slow = drag ** (time * 60);
+    bit.age += time;
+    bit.vx *= slow;
+    bit.vy = bit.vy * slow + fall * time;
+    bit.x += bit.vx * time;
+    bit.y += bit.vy * time;
+    bit.turn += bit.spin * time;
+    bit.flip += bit.flipSpeed * time;
+
+    skyPen.save();
+    skyPen.translate(bit.x, bit.y);
+    skyPen.rotate(bit.turn);
+    if (glow) {
+      skyPen.globalCompositeOperation = "lighter";
+      skyPen.globalAlpha = Math.max(0, 1 - bit.age / bit.life);
+    } else {
+      skyPen.scale(Math.abs(Math.cos(bit.flip)), 1); // both sides of a coin read 67
+    }
+    const { size } = bit;
+    skyPen.fillStyle = bit.color;
+    if (image) skyPen.drawImage(image, -size / 2, -size / 2, size, size);
+    else skyPen.fillRect(-size / 2, -size / 3, size, size / 1.5);
+    skyPen.restore();
+  }
+  for (const bolt of bolts) {
+    bolt.age += time;
+    skyPen.save();
+    skyPen.globalCompositeOperation = "lighter";
+    skyPen.globalAlpha = Math.max(0, 1 - bolt.age / bolt.life) * random(.6, 1);
+    skyPen.lineJoin = "round";
+    skyPen.beginPath();
+    for (const point of bolt.points) skyPen.lineTo(...point);
+    for (const [width, color] of [[26, "rgba(255,150,30,.16)"], [10, "rgba(255,200,70,.4)"], [3, "#fffbe6"]]) {
+      skyPen.lineWidth = width;
+      skyPen.strokeStyle = color;
+      skyPen.stroke();
+    }
+    skyPen.restore();
+  }
+  bits = bits.filter(bit => bit.age < bit.life && bit.y < innerHeight + 80);
+  bolts = bolts.filter(bolt => bolt.age < bolt.life);
+  if (bits.length || bolts.length) return requestAnimationFrame(drawSky);
+  lastFrame = 0;
+  sky.hidePopover();
+}
+
+const middleOf = node => {
+  const box = node.getBoundingClientRect();
+  return [box.left + box.width / 2, box.top + box.height / 2];
+};
+
+// Everything passed in shakes together, as one piece.
+function shake(size, ...nodes) {
+  if (calm()) return;
+  const steps = Array.from({ length: 9 }, (_, i) => {
+    const left = size * (1 - i / 8);
+    return { transform: `translate(${random(-left, left)}px, ${random(-left, left)}px) rotate(${random(-left, left) / 9}deg)` };
+  });
+  for (const node of nodes) node.animate([...steps, { transform: "none" }], 480);
+}
+
+// The plates jump off the menu and land on the tray (or on the order bar on a phone).
+function flyToTray(card, quantity) {
+  if (calm()) return;
+  const plate = card.querySelector(".plate");
+  const from = plate.getBoundingClientRect();
+  const tray = $("order").getBoundingClientRect();
+  const target = tray.top < innerHeight - 80 && tray.bottom > 120 ? $("order") : $("bar");
+  const to = target.getBoundingClientRect();
+  const x = to.left + to.width / 2 - from.left - from.width / 2;
+  const y = to.top + Math.min(110, to.height / 2) - from.top - from.height / 2;
+  const plates = Math.min(quantity, 14);
+  for (let i = 0; i < plates; i++) {
+    const copy = plate.cloneNode(true);
+    copy.classList.add("flying");
+    Object.assign(copy.style, { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px" });
+    document.body.append(copy);
+    const top = Math.min(0, y) - random(60, 170);
+    const flight = copy.animate([
+      { transform: "none", easing: "cubic-bezier(.2, .6, .6, 1)" },
+      { offset: .45, transform: `translate(${x * .45}px, ${top}px) rotate(170deg) scale(.8)`, easing: "cubic-bezier(.5, 0, .9, .7)" },
+      { transform: `translate(${x}px, ${y}px) rotate(400deg) scale(.18)`, opacity: .5 }
+    ], { duration: 680, delay: i * 65, fill: "both" });
+    flight.onfinish = flight.oncancel = () => copy.remove();
+  }
+  target.animate([{ scale: 1 }, { scale: "1.035 .975" }, { scale: ".99 1.012" }, { scale: 1 }],
+    { duration: 340, delay: 600, iterations: Math.min(plates, 5), easing: "ease-out" });
+  setTimeout(() => burst(to.left + to.width / 2, to.top + Math.min(110, to.height / 2), 14, ["star", "ember"], 420), 640);
+}
+
+function celebratePayment() {
+  const [x] = middleOf($("order"));
+  const y = Math.max(120, $("paid").getBoundingClientRect().top);
+  setTimeout(() => {
+    shake(7, $("order"));
+    burst(x, y, 90, ["paper", "paper", "star"], 820);
+    if (order.lines.some(line => line.name === goldName)) rain(130, ["coin", "coin", "star"], 2.4);
+  }, calm() ? 0 : 300); // when the stamp hits the paper
+}
+
+$("plates").append(...["Pancakes", "Pizza", "Burger"].map(name => el("div", { className: "hot" }, ...dish(name).childNodes)));
+
+// Cards jump in when they are scrolled into view.
+const whenSeen = new IntersectionObserver(entries => {
+  for (const { isIntersecting, target } of entries) {
+    if (!isIntersecting) continue;
+    target.classList.add("seen");
+    whenSeen.unobserve(target);
+  }
+});
+
+addEventListener("pointermove", ({ pointerType, clientX, clientY }) => {
+  if (pointerType !== "mouse" || calm()) return;
+  $("lamp").style.opacity = 1;
+  $("lamp").style.transform = `translate(${clientX}px, ${clientY}px)`;
+}, { passive: true });
+
+addEventListener("pointerdown", event => {
+  const button = event.target.closest(".btn:not(:disabled)");
+  if (!button || calm()) return;
+  const box = button.getBoundingClientRect();
+  const ripple = el("span", { className: "ripple" });
+  ripple.style.left = `${event.clientX - box.left}px`;
+  ripple.style.top = `${event.clientY - box.top}px`;
+  button.append(ripple);
+  ripple.animate([{ transform: "scale(0)", opacity: 1 }, { transform: `scale(${box.width / 8})`, opacity: 0 }], { duration: 550, easing: "ease-out" })
+    .onfinish = () => ripple.remove();
+});
+
+/* ---------- The secret burger ----------
+   Back_end.py knows the code. The page sends it the last keys pressed and
+   gets back how many are right so far, so the code is not written here. */
+const ARROWS = { ArrowUp: ["↑", 0, -1], ArrowDown: ["↓", 0, 1], ArrowLeft: ["←", -1, 0], ArrowRight: ["→", 1, 0] };
+let lastKeys = [];
+let keyQueue = Promise.resolve(); // one key at a time, also when they are pressed fast
+let secretCode; // the keys that worked
+let goldCard, goldName;
+
+// Back_end.py forgets the secret after each order, so tell it again.
+async function startOrder() {
+  const answer = await ask("start");
+  if (secretCode && !answer.problem) await ask("unlock", { order: answer.id, code: secretCode });
+  return answer;
+}
+
+addEventListener("keydown", ({ key = "", code = "", repeat, ctrlKey, altKey, metaKey }) => {
+  if (repeat || ctrlKey || altKey || metaKey || $("reveal").open) return;
+  if (!ARROWS[key] && !code.startsWith("Key")) return;
+  if (!ARROWS[key] && !lastKeys.some(name => ARROWS[name])) return; // just typing, no arrows before it
+  // On an Arabic keyboard the B key types "لا", so use the name of the key itself.
+  lastKeys = [...lastKeys, ARROWS[key] || /^[a-z]$/i.test(key) ? key : code.slice(3)].slice(-20);
+  const keys = lastKeys;
+  keyQueue = keyQueue.then(() => checkKeys(keys));
+});
+
+async function checkKeys(keys) {
+  const { step, of } = await ask("progress", { keys });
+  if (step === undefined) return;
+  if (step < power) await breakDown();
+  if (step < of) return buildUp(step, of, keys);
+
+  lastKeys = [];
+  const code = keys.slice(-of);
+  const target = state === "ordering" ? { id: orderId } : await ask("start");
+  const [answer] = await Promise.all([ask("unlock", { order: target.id, code }), explode(of, keys)]);
+  if (!answer.unlocked) return showPower(0, of);
+
+  secretCode = code;
+  const { name, price } = answer.item;
+  if (!goldCard) {
+    goldCard = buildItem(name, price, true);
+    const heading = [...document.querySelectorAll(".cat h2")].find(h2 => h2.textContent === answer.category);
+    heading.nextElementSibling.append(goldCard);
+  }
+  goldName = name;
+  if ($("extras").open) $("extras").close();
+  reveal(name, price);
+  showPower(0, of);
+}
+
+/* ---------- The build-up ---------- */
+const charge = $("charge");
+let power = 0; // how many keys are right so far
+let idleTimer;
+
+$("chargePicture").innerHTML = `<svg viewBox="12 8 96 96"><g class="ghost" transform="translate(0 6)">${GOLD_PARTS.slice(0, 5).join("")}</g><g transform="translate(0 6)">${GOLD_PARTS.map(part => `<g class="part">${part}</g>`).join("")}</g><g class="part">${goldHalo}</g><g class="part">${goldSparks}</g></svg>`;
+
+function showPower(step, of, keys = []) {
+  power = step;
+  clearTimeout(idleTimer);
+  if (step) {
+    if (!charge.matches(":popover-open")) {
+      charge.showPopover();
+      raiseSky();
+    }
+    charge.offsetWidth; // so that it fades in
+    idleTimer = setTimeout(showPower, 6000, 0, of);
+    stoke();
+  } else {
+    setTimeout(() => { if (!power && charge.matches(":popover-open")) charge.hidePopover(); }, 400);
+  }
+  charge.classList.toggle("on", step > 0);
+  charge.classList.toggle("deep", step / of >= .8);
+  charge.style.setProperty("--power", step / of);
+
+  const parts = charge.querySelectorAll(".part");
+  parts.forEach((part, i) => part.classList.toggle("on", step > i * (of - 1) / parts.length));
+
+  if ($("keys").children.length !== of) $("keys").replaceChildren(...Array.from({ length: of }, () => el("li")));
+  const right = keys.slice(-step || keys.length);
+  [...$("keys").children].forEach((cap, i) => {
+    cap.classList.toggle("on", i < step);
+    cap.textContent = i < step ? symbol(right[i]) : "";
+  });
+}
+
+const symbol = key => ARROWS[key] ? ARROWS[key][0] : key.toUpperCase();
+
+function buildUp(step, of, keys) {
+  const stronger = step > power;
+  if (!step && !power) return;
+  showPower(step, of, keys);
+  if (!stronger || calm()) return;
+
+  // The key itself flies off in its own direction.
+  const key = keys.at(-1);
+  const [, x, y] = ARROWS[key] || ["", 0, 0];
+  const hit = el("div", { className: "hit", textContent: symbol(key) });
+  charge.append(hit);
+  hit.animate([
+    { transform: "scale(.5)", opacity: .95 },
+    { transform: `translate(${x * 42}vw, ${y * 42}vh) scale(${x || y ? 1.5 : 4.5})`, opacity: 0 }
+  ], { duration: 560, easing: "cubic-bezier(.2, .7, .5, 1)" }).onfinish = () => hit.remove();
+
+  setTimeout(() => { // the new part lands on the burger
+    const middle = middleOf($("core"));
+    const strength = step / of;
+    shake(3 + strength * 20, $("chargePicture"));
+    if (strength < .8) shake(3 + strength * 20, ...document.querySelectorAll(".top, .nav, .page")); // later it is too dark to see
+    burst(...middle, 10 + step * 7, ["ember", "ember", "star"], 350 + strength * 900);
+    for (let i = 3; i < step; i++) strike(...middle);
+    const ring = el("div", { className: "ring" });
+    $("core").append(ring);
+    ring.animate([{ transform: "scale(.3)", opacity: 1 }, { transform: `scale(${1.6 + strength * 2.4})`, opacity: 0 }], { duration: 600, easing: "ease-out" })
+      .onfinish = () => ring.remove();
+  }, 170);
+}
+
+// A wrong key: everything collected so far falls apart.
+async function breakDown() {
+  if (calm()) return;
+  charge.classList.add("wrong");
+  shake(14, $("core"), $("keys"));
+  for (const part of charge.querySelectorAll(".part.on")) {
+    part.animate({ transform: `translate(${random(-50, 50)}px, 90px) rotate(${random(-70, 70)}deg)`, opacity: 0 }, { duration: 420, easing: "ease-in", fill: "forwards" });
+  }
+  await nap(400);
+  for (const part of charge.querySelectorAll(".part")) part.getAnimations().forEach(fall => fall.cancel());
+  charge.classList.remove("wrong");
+}
+
+// The last key: all the light is sucked into the burger, then the reveal starts.
+async function explode(of, keys) {
+  buildUp(of, of, keys);
+  if (calm()) return;
+  await nap(260);
+  const middle = middleOf($("core"));
+  gather(...middle, 190, .45);
+  const ending = [$("core").animate([{ transform: "none" }, { offset: .4, transform: "scale(1.35)" }, { transform: "scale(0) rotate(400deg)" }], { duration: 850, easing: "ease-in", fill: "forwards" })];
+  [...$("keys").children].forEach((cap, i) => {
+    const [x, y] = middleOf(cap);
+    ending.push(cap.animate({ transform: `translate(${middle[0] - x}px, ${middle[1] - y}px) rotate(300deg) scale(0)` }, { duration: 380, delay: 200 + i * 28, easing: "ease-in", fill: "forwards" }));
+  });
+  for (let i = 0; i < 12; i++) {
+    strike(...middle);
+    shake(6 + i * 1.5, $("chargePicture"));
+    await nap(68);
+  }
+  setTimeout(() => ending.forEach(part => part.cancel()), 500);
+}
+
+// Sparks keep rising from the bottom, more of them as the power grows.
+let stoking = false;
+async function stoke() {
+  if (stoking || calm()) return;
+  stoking = true;
+  while (power || $("reveal").open) {
+    const strength = $("reveal").open ? 6 : power;
+    for (let i = 0; i < strength / 1.5; i++) addBit("ember", random(0, innerWidth), innerHeight + 10, random(-60, 60), -random(150, 260 + strength * 70));
+    if (!$("reveal").open && power > 2) gather(...middleOf($("core")), power - 2);
+    if (!lastFrame) startSky();
+    await nap(110);
+  }
+  stoking = false;
+}
+
+function reveal(name, price) {
+  $("revealPicture").innerHTML = `<svg viewBox="12 8 96 96" aria-hidden="true">${goldHalo}${goldSparks}</svg>`;
+  $("revealPicture").prepend(bigBurger());
+  let count = 0;
+  const words = "Secret lunch unlocked!".split(" ").map(word => {
+    const letters = [...word].map(letter => {
+      const span = el("span", { textContent: letter });
+      span.style.setProperty("--i", count++);
+      return span;
+    });
+    return el("span", { ariaHidden: "true" }, ...letters);
+  });
+  $("revealTitle").replaceChildren(...words.flatMap((word, i) => i ? [" ", word] : [word]));
+  $("revealName").textContent = name;
+  $("revealPrice").textContent = `${price} SAR`;
+  $("reveal").showModal();
+  raiseSky();
+  if (calm()) return;
+
+  stoke();
+  burst(innerWidth / 2, innerHeight * .42, 70, ["ember", "star"], 1500);
+  countUp($("revealPrice"), price, 1700);
+  setTimeout(() => { // the burger lands
+    if (!$("reveal").open) return;
+    const [x, y] = middleOf($("revealPicture"));
+    shake(20, $("stage"));
+    burst(x, y, 110, ["coin", "coin", "star"], 1250);
+    burst(x, y, 90, ["star", "ember"], 1100);
+    for (let i = 0; i < 9; i++) strike(x, y);
+    rain(170, ["coin", "coin", "star"], 4.5);
+  }, 850);
+}
+
+// Rolls the number up to the price, which is the exact text from Back_end.py.
+function countUp(node, price, wait = 0, from = 0, time = 1000) {
+  const run = node.run = {}; // a newer count stops this one
+  const start = performance.now() + wait;
+  const step = now => {
+    if (node.run !== run) return;
+    const part = calm() ? 1 : Math.min(1, Math.max(0, (now - start) / time));
+    node.textContent = `${part === 1 ? price : (from + (price - from) * (1 - (1 - part) ** 3)).toFixed(2)} SAR`;
+    if (part < 1) requestAnimationFrame(step);
+  };
+  step(performance.now());
+}
+
+$("reveal").addEventListener("close", () => {
+  bits = [];
+  bolts = [];
+  goldCard.scrollIntoView({ block: "center" });
+  goldCard.querySelector(".btn").focus({ preventScroll: true });
+});
+
+// The cards lean towards the mouse and catch the light there.
+function tiltWithMouse(card) {
+  card.addEventListener("pointermove", event => {
+    if (calm() || event.pointerType !== "mouse") return;
+    const box = card.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width;
+    const y = (event.clientY - box.top) / box.height;
+    card.style.setProperty("--tiltX", `${(.5 - y) * 10}deg`);
+    card.style.setProperty("--tiltY", `${(x - .5) * 9}deg`);
+    card.style.setProperty("--shineX", `${x * 100}%`);
+    card.style.setProperty("--shineY", `${y * 100}%`);
+  });
+  card.addEventListener("pointerleave", () => {
+    card.style.setProperty("--tiltX", "0deg");
+    card.style.setProperty("--tiltY", "0deg");
+  });
+}
 
 // Phone bar: only while the order itself is off screen.
 let orderVisible = false;
@@ -616,6 +1679,11 @@ ask("start").then(answer => {
   }
   orderId = answer.id;
   buildMenu(answer.menu);
+  useTextures("foil", "worn");
+  $("edge").append(cloud("goldSmoke"));
+  $("clouds").append(cloud("goldSmoke"), cloud("goldSmoke"));
+  bigBurger(); // drawn early, so the reveal does not have to wait for it
+  goldPlate();
   render(answer);
   $("page").hidden = false;
   markSection();
