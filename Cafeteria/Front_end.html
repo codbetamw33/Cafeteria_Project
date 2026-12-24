@@ -394,6 +394,23 @@ function toast(text) {
   toastTimer = setTimeout(() => { $("toast").textContent = ""; }, 3500);
 }
 
+// The whole screen does the 67, with the same movement as Google's "67" search:
+// one side goes up while the other goes down, like the two hands.
+function do67() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const steps = [[0, 0], [.1, 10], [.25, -10], [.4, 10], [.55, -10], [.7, 10], [.85, -10], [1, 0]];
+  for (const part of document.querySelectorAll(".top, .nav, .page, .bar")) {
+    // Every part tilts around the middle of the screen, so they move as one piece.
+    const middle = innerWidth / 2 - part.getBoundingClientRect().left;
+    part.animate(steps.map(([offset, degrees]) => ({
+      offset,
+      transform: `skewY(${degrees}deg)`,
+      transformOrigin: `${middle}px 0`,
+      easing: "cubic-bezier(.6, .43, .68, 1.11)"
+    })), 1800);
+  }
+}
+
 // Numbers typed on an Arabic keyboard. Python understands them by itself.
 const westernDigits = text => text.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
 
@@ -450,6 +467,7 @@ function buildItem(name, price) {
     input.value = "1";
     render(answer);
     $("lines").lastElementChild.scrollIntoView({ block: "nearest", container: "nearest" });
+    if (Number(westernDigits(request.quantity)) === 67) do67();
   });
 
   const card = el("li", { className: "item" });
