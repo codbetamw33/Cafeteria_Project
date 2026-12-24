@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cafeteria</title>
+<style>
+  :root {
+    color-scheme: light;
+    --wall: #e6eee8;
+    --tile: #d8e3db;
+    --surface: #ffffff;
+    --ink: #1b2b26;
+    --muted: #55675f;
+    --line: #c9d6ce;
+    --green: #17493f;
+    --green-dark: #0f352e;
+    --tray: #c5432d;
+    --tray-dark: #9f3321;
+    --paper: #fffdf7;
+    --butter: #ffd970;
+    --sign: Bahnschrift, "DIN Alternate", "Franklin Gothic Medium", "Segoe UI", sans-serif;
+    --body: "Segoe UI", system-ui, -apple-system, sans-serif;
+    --till: "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+    --nav-h: 60px;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font: 16px/1.5 var(--body);
+    color: var(--ink);
+    background:
+      linear-gradient(var(--tile) 2px, transparent 2px) 0 0 / 100% 72px,
+      linear-gradient(90deg, var(--tile) 2px, transparent 2px) 0 0 / 72px 100%,
+      var(--wall);
+  }
+  h1, h2, h3, p, ul, ol, dl, dd, fieldset { margin: 0; padding: 0; }
+  ul, ol { list-style: none; }
+  fieldset { border: 0; min-width: 0; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: .55; }
+  :focus-visible { outline: 3px solid #1f6fd1; outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  /* Header */
+  .top { background: var(--green); color: #fff; }
+  .top-in, .nav-in, .page { max-width: 1240px; margin: 0 auto; padding-inline: 24px; }
+  .top-in { padding-block: 34px 30px; }
+  h1 {
+    font: 600 clamp(2rem, 5vw, 3.25rem)/1.05 var(--sign);
+    text-wrap: balance;
+  }
+  .top p { margin-top: 10px; color: #cfe2d9; }
+
+  .nav {
+    position: sticky; top: 0; z-index: 5;
+    background: var(--green-dark);
+  }
+  .nav-in { display: flex; gap: 6px; height: var(--nav-h); align-items: center; overflow-x: auto; scrollbar-width: none; }
+  .nav a {
+    flex: none;
+    padding: 7px 14px;
+    border-radius: 6px;
+    color: #fff; text-decoration: none;
+    font: 500 1.02rem/1.4 var(--sign);
+  }
+  .nav a:hover { background: rgba(255,255,255,.14); }
+  .nav a[aria-current] { background: var(--butter); color: var(--green-dark); }
+  .nav a:focus-visible { outline-color: #fff; outline-offset: -3px; }
+
+  /* Layout */
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 372px;
+    gap: 36px;
+    align-items: start;
+    padding-block: 32px 72px;
+  }
+
+  .nav:has(.nav-in:empty) { display: none; }
+  .closed { max-width: 560px; margin: 0 auto; padding: 72px 24px; text-align: center; }
+  .closed h2 { font: 600 1.7rem/1.2 var(--sign); margin-bottom: 10px; }
+
+  /* Menu */
+  .cat { scroll-margin-top: calc(var(--nav-h) + 20px); }
+  .cat + .cat { margin-top: 40px; }
+  .cat h2 { font: 600 1.7rem/1.2 var(--sign); margin-bottom: 14px; }
+  .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(216px, 1fr)); gap: 16px; }
+  .item {
+    display: flex; flex-direction: column;
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 1px 0 var(--line), 0 0 0 1px var(--line);
+  }
+  .item svg { width: 132px; height: 132px; align-self: center; margin-bottom: 12px; }
+  .item h3 { font: 600 1.18rem/1.25 var(--sign); }
+  .price { color: var(--muted); font-variant-numeric: tabular-nums; margin-bottom: 14px; }
+  .buy { display: flex; gap: 8px; margin-top: auto; }
+  .qty {
+    display: flex; flex: none;
+    border: 1px solid #93a69c; border-radius: 8px; overflow: hidden;
+  }
+  .qty:has(input[aria-invalid="true"]) { border-color: var(--tray); box-shadow: 0 0 0 1px var(--tray); }
+  .qty button { width: 32px; height: 40px; border: 0; background: #eef4f0; font-size: 1.1rem; line-height: 1; }
+  .qty button:hover { background: #dce8e0; }
+  .qty input {
+    width: 40px; height: 40px; border: 0; padding: 0;
+    text-align: center; background: #fff; font-variant-numeric: tabular-nums;
+  }
+  .qty :focus-visible { outline-offset: -3px; }
+
+  .btn {
+    min-height: 42px; padding: 0 16px;
+    border: 0; border-radius: 8px;
+    background: var(--green); color: #fff;
+    font: 600 1.02rem/1.2 var(--sign);
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: var(--green-dark); }
+  .btn.quiet { background: transparent; color: var(--green); box-shadow: inset 0 0 0 1px #93a69c; }
+  .btn.quiet:hover { background: #eef4f0; }
+  .buy .btn { flex: 1; padding-inline: 8px; }
+
+  /* Tray and receipt */
+  .tray {
+    position: sticky; top: calc(var(--nav-h) + 20px);
+    max-height: calc(100vh - var(--nav-h) - 40px);
+    display: flex; flex-direction: column; gap: 22px;
+    padding: 20px 20px 26px;
+    border-radius: 22px;
+    background: var(--tray); color: #fff;
+    box-shadow: inset 0 0 0 5px var(--tray-dark), 0 10px 24px rgba(27,43,38,.18);
+    scroll-margin-top: calc(var(--nav-h) + 16px);
+  }
+  .paper {
+    position: relative;
+    display: flex; flex-direction: column; min-height: 0;
+    padding: 18px 16px 14px;
+    background: var(--paper); color: var(--ink);
+    font: .9rem/1.45 var(--till);
+  }
+  .paper::after {
+    content: ""; position: absolute; inset: calc(100% - 1px) 0 auto; height: 7px;
+    background: conic-gradient(from 315deg at 50% 100%, var(--paper) 90deg, transparent 0) 0 0 / 14px 7px repeat-x;
+  }
+  .paper h2 { font: 700 1.05rem/1.3 var(--till); text-align: center; }
+  .rule { border: 0; border-top: 2px dashed #b9b4a4; margin: 12px 0; width: 100%; flex: none; }
+  .empty { text-align: center; padding: 18px 0 14px; }
+  .empty span { display: block; color: #6a675c; margin-top: 4px; }
+
+  .lines { overflow-y: auto; min-height: 60px; }
+  .lines li { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 7px 2px; align-items: center; }
+  .lines li + li { border-top: 1px solid #ece7d8; }
+  .lines .what { overflow-wrap: anywhere; }
+  .lines .sum { color: #6a675c; font-variant-numeric: tabular-nums; }
+  .lines button {
+    grid-column: 2; grid-row: 1 / span 2;
+    padding: 6px 9px; border: 1px solid #cfc8b4; border-radius: 6px;
+    background: transparent; font: 600 .82rem/1.2 var(--body);
+  }
+  .lines button:hover:not(:disabled) { background: #f4eedd; }
+
+  .totals div { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+  .totals .grand { font-weight: 700; font-size: 1.12rem; margin-top: 6px; }
+
+  .paid { text-align: center; padding-top: 4px; }
+  .stamp {
+    display: inline-block; margin: 4px 0 10px; padding: 2px 16px;
+    border: 3px solid var(--tray); border-radius: 6px; color: var(--tray);
+    font: 700 1.6rem/1.3 var(--sign);
+    transform: rotate(-5deg);
+    animation: stamp .22s ease-out;
+  }
+  @keyframes stamp { from { transform: rotate(-5deg) scale(1.7); opacity: 0; } }
+
+  /* Payment */
+  .pay { display: grid; gap: 12px; }
+  .pay legend { font: 600 1.05rem/1.3 var(--sign); margin-bottom: 8px; padding: 0; }
+  .methods { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .methods label {
+    display: flex; align-items: center; gap: 9px;
+    padding: 10px 12px; border-radius: 8px;
+    background: var(--tray-dark); font-weight: 600; cursor: pointer;
+  }
+  .methods label:has(:checked) { background: #fff; color: var(--ink); }
+  .methods input { accent-color: var(--green); width: 17px; height: 17px; margin: 0; }
+  .cash label { display: block; font-weight: 600; margin-bottom: 5px; }
+  .cash input {
+    width: 100%; height: 44px; padding: 0 12px;
+    border: 0; border-radius: 8px; background: #fff; color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .status:not(:empty) { padding: 8px 12px; border-radius: 8px; background: var(--butter); color: var(--ink); font-weight: 600; }
+  .tray .btn { width: 100%; min-height: 48px; font-size: 1.12rem; }
+  .tray :focus-visible { outline-color: #fff; }
+  .tray .paper :focus-visible { outline-color: #1f6fd1; }
+
+  /* Extras dialog */
+  dialog {
+    width: min(400px, calc(100vw - 32px)); padding: 24px;
+    border: 0; border-radius: 16px; color: var(--ink);
+    box-shadow: 0 24px 60px rgba(15,53,46,.35);
+  }
+  dialog::backdrop { background: rgba(15,53,46,.55); }
+  dialog h2 { font: 600 1.4rem/1.25 var(--sign); margin-bottom: 14px; }
+  .extras { display: grid; gap: 8px; }
+  .extras label {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 12px; border-radius: 8px;
+    box-shadow: inset 0 0 0 1px var(--line); cursor: pointer;
+  }
+  .extras label:has(:checked) { background: #eef4f0; box-shadow: inset 0 0 0 2px var(--green); }
+  .extras input { accent-color: var(--green); width: 17px; height: 17px; margin: 0; }
+  .extras b { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .actions { display: flex; gap: 8px; margin-top: 18px; }
+  .actions .btn:last-child { flex: 1; }
+
+  /* Messages and the phone order bar */
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; z-index: 10;
+    transform: translateX(-50%);
+    width: max-content; max-width: calc(100vw - 32px);
+    padding: 12px 18px; border-radius: 10px;
+    background: var(--ink); color: #fff; font-weight: 600; text-align: center;
+    pointer-events: none;
+  }
+  .toast:empty { display: none; }
+  .bar { display: none; }
+
+  @media (max-width: 960px) {
+    .page { grid-template-columns: minmax(0, 1fr); padding-bottom: 110px; }
+    .tray { position: static; max-height: none; width: 100%; max-width: 460px; justify-self: center; }
+    .bar {
+      position: fixed; inset: auto 0 0; z-index: 6;
+      display: flex; justify-content: space-between; gap: 12px;
+      padding: 16px 24px; background: var(--tray); color: #fff;
+      font: 600 1.1rem/1.3 var(--sign); text-decoration: none;
+      font-variant-numeric: tabular-nums;
+    }
+    .toast { bottom: 76px; }
+  }
+  @media (max-width: 520px) {
+    .top-in, .nav-in, .page { padding-inline: 16px; }
+    .top-in { padding-block: 26px 22px; }
+    .nav-in { gap: 2px; }
+    .nav a { padding-inline: 9px; font-size: .95rem; }
+    .items { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .item { display: grid; grid-template-columns: 92px minmax(0, 1fr); column-gap: 14px; padding: 12px; }
+    .item svg { width: 92px; height: 92px; margin: 0; grid-row: 1 / span 3; align-self: center; }
+    .price { margin-bottom: 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .stamp { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <h1>Welcome to the cafeteria!</h1>
+    <p>Pick what you like, then pay by cash or card.</p>
+  </div>
+</header>
+
+<nav class="nav" aria-label="Menu sections"><div class="nav-in" id="nav"></div></nav>
+
+<div class="closed" id="closed" hidden>
+  <h2>The cafeteria is closed</h2>
+  <p>Run <b>Server.py</b> to open it. It starts Back_end.py and opens this page for you.</p>
+</div>
+
+<div class="page" id="page" hidden>
+  <main id="menu"></main>
+
+  <aside class="tray" id="order" aria-labelledby="orderTitle">
+    <div class="paper">
+      <h2 id="orderTitle" tabindex="-1">Your cart</h2>
+      <hr class="rule">
+      <p class="empty" id="empty">Your cart is empty!<span>Add something from the menu.</span></p>
+      <ol class="lines" id="lines"></ol>
+      <div id="totals">
+        <hr class="rule">
+        <dl class="totals">
+          <div><dt>Subtotal</dt><dd id="subtotal"></dd></div>
+          <div><dt id="taxLabel"></dt><dd id="tax"></dd></div>
+          <div class="grand"><dt>Total</dt><dd id="total"></dd></div>
+        </dl>
+      </div>
+      <div class="paid" id="paid" hidden>
+        <hr class="rule">
+        <span class="stamp">PAID</span>
+        <p id="paidText"></p>
+      </div>
+    </div>
+
+    <form class="pay" id="pay" autocomplete="off" novalidate>
+      <fieldset id="payFields">
+        <legend>Payment method</legend>
+        <div class="methods">
+          <label><input type="radio" name="method" value="cash" checked> Cash</label>
+          <label><input type="radio" name="method" value="card"> Card</label>
+        </div>
+      </fieldset>
+      <div class="cash" id="cashBox">
+        <label for="cash">Cash amount (SAR)</label>
+        <input id="cash" type="text" inputmode="decimal" autocomplete="off" aria-describedby="payStatus">
+      </div>
+      <p class="status" id="payStatus" role="status"></p>
+      <button class="btn" id="payBtn" type="submit"></button>
+    </form>
+    <button class="btn" id="newOrder" type="button" hidden>Start a new order</button>
+  </aside>
+</div>
+
+<a class="bar" id="bar" href="#order" hidden><span id="barCount"></span><span id="barTotal"></span></a>
+<div class="toast" id="toast" role="status"></div>
+
+<dialog id="extras" aria-labelledby="extrasTitle">
+  <form method="dialog">
+    <h2 id="extrasTitle"></h2>
+    <div class="extras" id="extrasList"></div>
+    <div class="actions">
+      <button class="btn quiet" type="button" id="extrasCancel">Cancel</button>
+      <button class="btn" value="add" id="extrasAdd"></button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+
+/* ---------- Back_end.py, reached through Server.py ----------
+   The menu, prices, totals and payment all come from there. */
+let orderId;
+
+// Always returns an answer; answer.problem is set when something went wrong.
+async function ask(action, details = {}) {
+  try {
+    const response = await fetch("/api/" + action, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ order: orderId, ...details })
+    });
+    return await response.json();
+  } catch {
+    return { problem: "Can't reach the cafeteria. Is Server.py still running?", offline: true };
+  }
+}
+
+/* ---------- Pictures ---------- */
+const egg = (x, y, r = 1) =>
+  `<g transform="translate(${x} ${y}) scale(${r})"><path d="M-20 2c-2-13 9-21 20-19 12-3 22 6 20 18 1 12-9 19-20 17-11 3-20-5-20-16z" fill="#fff"/><circle r="8.5" fill="#f7b52c"/><circle cx="-3" cy="-3" r="2.4" fill="#ffe08a"/></g>`;
+const dots = (list, r, fill) => list.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`).join("");
+const PICTURES = {
+  "Pancakes": `<circle cx="60" cy="67" r="31" fill="#b8742f"/><circle cx="60" cy="62" r="31" fill="#cf8b41"/><circle cx="60" cy="57" r="31" fill="#e8ae62"/><path d="M42 48c8-10 28-11 36-1 6 8 2 14 3 22 0 6-7 6-7 0 0-5-3-6-6-3-4 4-2 15-7 15s-3-12-7-14c-4-1-3 7-8 6-6-2-9-17-4-25z" fill="#8c4718"/><rect x="52" y="45" width="15" height="13" rx="2" transform="rotate(-12 60 52)" fill="#ffe78f"/>`,
+  "Eggs": egg(46, 50) + egg(74, 71),
+  "Cereal": `<circle cx="60" cy="60" r="43" fill="#3c7d9e"/><circle cx="60" cy="60" r="36" fill="#fffaf0"/><g fill="none" stroke="#d98d35" stroke-width="5"><circle cx="46" cy="44" r="6"/><circle cx="66" cy="40" r="6"/><circle cx="79" cy="55" r="6"/><circle cx="56" cy="60" r="6"/><circle cx="40" cy="66" r="6"/><circle cx="73" cy="74" r="6"/><circle cx="54" cy="80" r="6"/></g>` + dots([[61, 50], [66, 64], [45, 55]], 4.5, "#cc3b3b"),
+  "Bacon & Eggs": egg(45, 47) + `<g fill="none" stroke-linecap="round"><path d="M46 86c6-8 10-3 16-10s7-13 14-17 8-8 12-15" stroke="#a83425" stroke-width="12"/><path d="M46 86c6-8 10-3 16-10s7-13 14-17 8-8 12-15" stroke="#f1b9a0" stroke-width="3"/><path d="M62 95c6-7 10-3 15-9s7-11 13-14 6-6 9-11" stroke="#a83425" stroke-width="10"/><path d="M62 95c6-7 10-3 15-9s7-11 13-14 6-6 9-11" stroke="#f1b9a0" stroke-width="2.6"/></g>`,
+  "Pizza": `<circle cx="60" cy="60" r="45" fill="#cf8b41"/><circle cx="60" cy="60" r="38" fill="#f8cd58"/>` + dots([[47, 41], [73, 44], [82, 66], [62, 80], [39, 66], [60, 60]], 7.5, "#c23f2b") + `<g fill="#3f8a4d"><rect x="55" y="33" width="8" height="4" rx="2" transform="rotate(30 59 35)"/><rect x="70" y="56" width="8" height="4" rx="2" transform="rotate(-40 74 58)"/><rect x="46" y="76" width="8" height="4" rx="2"/><rect x="46" y="54" width="8" height="4" rx="2" transform="rotate(60 50 56)"/></g><path d="M60 15v90M21 38l78 44M21 82l78-44" stroke="#cf8b41" stroke-width="1.8"/>`,
+  "Burger": `<path d="M26 56c0-20 15-30 34-30s34 10 34 30z" fill="#dd9a49"/><g fill="#fbe6bd"><ellipse cx="46" cy="41" rx="3.4" ry="2"/><ellipse cx="60" cy="35" rx="3.4" ry="2"/><ellipse cx="74" cy="41" rx="3.4" ry="2"/><ellipse cx="60" cy="47" rx="3.4" ry="2"/></g><path d="M23 57h74c2 6-5 9-9 5-4 5-10 5-14 0-4 5-10 5-14 0-4 5-10 5-14 0-4 5-10 5-14 0-4 4-11 1-9-5z" fill="#5fa84f"/><rect x="25" y="66" width="70" height="12" rx="6" fill="#6b3420"/><path d="M30 65h60l-13 9-8-6z" fill="#fcc93d"/><path d="M27 80h66c0 9-6 14-14 14H41c-8 0-14-5-14-14z" fill="#dd9a49"/>`,
+  "Salad": `<circle cx="60" cy="60" r="44" fill="#a8774a"/><circle cx="60" cy="60" r="38" fill="#39763f"/><g fill="#6fb552"><path d="M32 52c2-14 18-20 27-12 3 10-10 22-27 12z"/><path d="M63 34c12-6 26 2 27 14-9 7-25 1-27-14z"/><path d="M35 62c12-4 23 5 21 19-12 6-24-5-21-19z"/><path d="M66 90c-4-12 6-23 21-21 4 12-7 23-21 21z"/></g><g fill="#a9d673"><path d="M50 58c4-10 18-12 25-3-4 10-18 12-25 3z"/></g>` + dots([[46, 48], [78, 62], [58, 80]], 7.5, "#d5402f") + dots([[46, 48], [78, 62], [58, 80]], 3.6, "#f08a6f") + dots([[70, 43], [40, 71]], 6.5, "#d8efb4"),
+  "Steak": `<path d="M27 58c-2-18 16-29 35-26 20 1 35 13 33 30-2 14-17 14-24 21-8 9-20 11-29 3-9-7-14-16-15-28z" fill="#f0cdb2"/><path d="M33 58c-1-14 13-22 29-20 16 1 28 10 27 23-2 10-15 11-22 18-6 7-15 8-22 2-7-6-11-13-12-23z" fill="#7a3323"/><path d="M42 50l28 28M52 42l26 26M64 40l20 20M37 60l19 19" stroke="#4c1c12" stroke-width="4" stroke-linecap="round"/><path d="M78 88c4-6 10-9 18-9" stroke="#39763f" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M83 85l-1-7M88 81l0-7M85 85l7 3M91 81l6 3" stroke="#39763f" stroke-width="2.6" stroke-linecap="round"/>`,
+  "Pasta": `<circle cx="60" cy="61" r="37" fill="#e3ad3f"/><g fill="none" stroke="#f9d987" stroke-width="4" stroke-linecap="round"><path d="M28 58c4-22 34-34 55-15"/><path d="M34 74c-8-22 10-40 32-38"/><path d="M92 50c10 22-10 46-34 44"/><path d="M85 72c-8 18-34 22-47 6"/><path d="M88 44c4 6 5 14 3 22"/><path d="M42 86c10 8 26 7 35-1"/><path d="M36 50c4-7 10-11 17-12"/></g><path d="M44 58c0-10 10-13 18-11 10-2 17 6 14 14 1 9-8 13-16 11-9 2-17-5-16-14z" fill="#c23f2b"/>` + dots([[54, 56], [66, 62], [58, 66]], 4.5, "#8f2a1b") + `<path d="M58 52c0-8 6-12 13-12 0 8-5 13-13 12z" fill="#4c9a4a"/>`,
+  "Fish & Chips": `<g fill="#f5cd58" stroke="#d9a533" stroke-width="1.4"><rect x="34" y="68" width="8" height="30" rx="2" transform="rotate(62 38 83)"/><rect x="46" y="70" width="8" height="30" rx="2" transform="rotate(28 50 85)"/><rect x="58" y="70" width="8" height="30" rx="2" transform="rotate(-14 62 85)"/><rect x="70" y="66" width="8" height="30" rx="2" transform="rotate(-48 74 81)"/><rect x="52" y="72" width="8" height="30" rx="2" transform="rotate(80 56 87)"/></g><path d="M20 50c14-20 42-23 60-7l16-11c2 8 1 24 0 34L80 57c-18 15-46 12-60-7z" fill="#cd8232"/><path d="M28 50c12-13 32-16 47-6" stroke="#e9ac60" stroke-width="4" stroke-linecap="round" fill="none"/>` + dots([[44, 54], [56, 50], [66, 55], [50, 60]], 2.2, "#a5611d") + `<circle cx="92" cy="80" r="10" fill="#f6d63c"/><circle cx="92" cy="80" r="7" fill="#fdf2a6"/>`,
+  "Fries": `<g fill="#f5cd58" stroke="#d9a533" stroke-width="1.4"><rect x="36" y="30" width="8" height="44" rx="2" transform="rotate(-10 40 52)"/><rect x="45" y="22" width="8" height="50" rx="2" transform="rotate(-4 49 47)"/><rect x="54" y="26" width="8" height="48" rx="2"/><rect x="63" y="20" width="8" height="52" rx="2" transform="rotate(4 67 46)"/><rect x="73" y="29" width="8" height="46" rx="2" transform="rotate(10 77 52)"/></g><path d="M32 54c18 10 38 10 56 0l-7 45H39z" fill="#c5432d"/><path d="M50 62l4 37h12l4-37c-7 1-13 1-20 0z" fill="#fff" opacity=".9"/>`,
+  "Nuggets": `<g fill="#cf8b32"><path d="M28 48c0-10 12-14 20-9 8 4 7 18-2 20-9 3-18-2-18-11z"/><path d="M58 36c6-9 21-7 24 2 3 9-6 17-15 15-9-1-14-9-9-17z"/><path d="M32 76c1-10 14-13 21-6 7 8 1 20-9 20-8 0-13-6-12-14z"/></g><g fill="#e9ac55"><path d="M32 46c2-6 10-7 14-4 3 4-1 8-6 9-5 0-9-1-8-5z"/><path d="M62 37c4-5 13-4 15 1 1 5-5 7-10 6-4 0-7-3-5-7z"/><path d="M36 74c2-6 10-7 13-3 2 4-1 8-6 9-5 0-8-2-7-6z"/></g><circle cx="78" cy="76" r="17" fill="#fff"/><circle cx="78" cy="76" r="17" fill="none" stroke="#c9d6ce" stroke-width="2"/><circle cx="78" cy="76" r="12.5" fill="#c23f2b"/><path d="M71 73c3-4 8-5 12-3" stroke="#ec8a72" stroke-width="3" stroke-linecap="round" fill="none"/>`,
+  "Water": `<path d="M38 26h44l-6 70H44z" fill="#fff"/><path d="M40 42h40l-4.6 51H44.6z" fill="#7cc3e6"/><path d="M40 42h40l-.6 6H40.6z" fill="#b5e0f4"/><g fill="#e3f5fd" opacity=".9"><rect x="48" y="50" width="13" height="13" rx="3" transform="rotate(14 54 56)"/><rect x="62" y="60" width="12" height="12" rx="3" transform="rotate(-18 68 66)"/></g><path d="M38 26h44l-6 70H44z" fill="none" stroke="#7fa3b3" stroke-width="2.6" stroke-linejoin="round"/>`,
+  "Soda": `<path d="M64 34l8-24 11 3" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><path d="M64 34l8-24 11 3" fill="none" stroke="#17493f" stroke-width="4" stroke-linejoin="round"/><path d="M38 40h44l-6 58H44z" fill="#c5432d"/><path d="M39.6 56h40.8l-2.2 21H41.8z" fill="#fff"/><circle cx="60" cy="66.5" r="7" fill="#c5432d"/><rect x="34" y="31" width="52" height="10" rx="4" fill="#f3f6f4" stroke="#b9c7bf" stroke-width="1.6"/>`
+};
+const picture = name =>
+  `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="58" fill="#fff" stroke="#c9d6ce" stroke-width="2"/><circle cx="60" cy="60" r="49" fill="#d5e4ea"/>${PICTURES[name] || ""}</svg>`; // a new item without a picture gets an empty plate
+
+/* ---------- Page ---------- */
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+
+let order = { lines: [] }; // what Back_end.py last said
+let state = "ordering"; // "ordering" -> "processing" -> "paid"
+
+let toastTimer;
+function toast(text) {
+  $("toast").textContent = text;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $("toast").textContent = ""; }, 3500);
+}
+
+// Numbers typed on an Arabic keyboard. Python understands them by itself.
+const westernDigits = text => text.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+
+function buildMenu(menu) {
+  Object.entries(menu).forEach(([category, items], index) => {
+    const id = `section-${index + 1}`;
+    $("nav").append(el("a", { href: "#" + id, textContent: category }));
+
+    const list = el("ul", { className: "items" });
+    for (const { name, price } of items) list.append(buildItem(name, price));
+    $("menu").append(el("section", { className: "cat", id }, el("h2", { textContent: category }), list));
+  });
+}
+
+function buildItem(name, price) {
+  const input = el("input", { type: "text", inputMode: "numeric", value: "1", maxLength: 4, autocomplete: "off", ariaLabel: `Quantity of ${name}` });
+  const step = by => {
+    const now = Number(westernDigits(input.value.trim())) || 0;
+    input.value = Math.min(9999, Math.max(1, Math.floor(now) + by));
+    input.removeAttribute("aria-invalid");
+  };
+  input.addEventListener("input", () => input.removeAttribute("aria-invalid"));
+
+  const form = el("form", { className: "buy" },
+    el("div", { className: "qty" },
+      el("button", { type: "button", textContent: "−", ariaLabel: `One less ${name}`, onclick: () => step(-1) }),
+      input,
+      el("button", { type: "button", textContent: "+", ariaLabel: `One more ${name}`, onclick: () => step(1) })),
+    el("button", { className: "btn", textContent: "Add", ariaLabel: `Add ${name} to cart` }));
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (state === "processing") return toast("Processing card payment...");
+
+    // After a paid order, the next item goes into a fresh one.
+    const start = state === "paid" ? await ask("start") : { id: orderId };
+    const request = { order: start.id, item: name, quantity: input.value };
+    let answer = start.problem ? start : await ask("add", request);
+    if (answer.choose) {
+      const extra = await askExtra(name, request.quantity, answer.choose);
+      if (extra === null) return;
+      answer = await ask("add", { ...request, extra });
+    }
+    if (answer.problem) {
+      toast(answer.problem);
+      if (!answer.offline) input.setAttribute("aria-invalid", "true");
+      input.select();
+      return;
+    }
+    if (state === "paid") $("cash").value = "";
+    orderId = start.id;
+    state = "ordering";
+    toast(answer.message);
+    input.value = "1";
+    render(answer);
+    $("lines").lastElementChild.scrollIntoView({ block: "nearest", container: "nearest" });
+  });
+
+  const card = el("li", { className: "item" });
+  card.innerHTML = picture(name);
+  card.append(
+    el("h3", { textContent: name }),
+    el("p", { className: "price", textContent: `${price} SAR` }),
+    form);
+  return card;
+}
+
+// Resolves to the number of the chosen extra, 0 for none, or null if cancelled.
+function askExtra(name, quantity, choices) {
+  const dialog = $("extras");
+  $("extrasTitle").textContent = `Would you like to customize your ${name}?`;
+  $("extrasList").replaceChildren(...choices.map((choice, number) => el("label", {},
+    el("input", { type: "radio", name: "extra", value: number, checked: number === 0 }),
+    choice.name,
+    choice.price ? el("b", { textContent: `+${choice.price} SAR` }) : "")));
+
+  const chosen = () => Number(dialog.querySelector("input[name=extra]:checked").value);
+  const update = () => {
+    $("extrasAdd").textContent = `Add ${quantity} for ${choices[chosen()].total} SAR`;
+  };
+  $("extrasList").onchange = update;
+  update();
+
+  dialog.returnValue = "";
+  dialog.showModal();
+  return new Promise(resolve => {
+    dialog.addEventListener("close", () => resolve(dialog.returnValue === "add" ? chosen() : null), { once: true });
+  });
+}
+
+function render(latest = order) {
+  order = latest;
+  const hasItems = order.lines.length > 0;
+  const paid = state === "paid";
+
+  $("orderTitle").textContent = paid ? "RECEIPT" : "Your cart";
+  $("empty").hidden = hasItems;
+  $("lines").hidden = $("totals").hidden = !hasItems;
+  $("lines").replaceChildren(...order.lines.map(({ name, quantity, price }, index) => {
+    const line = el("li", {},
+      el("span", { className: "what", textContent: `${index + 1}. ${name}` }),
+      el("span", { className: "sum", textContent: `x${quantity}  ${price} SAR` }));
+    if (!paid) line.append(el("button", {
+      type: "button", textContent: "Remove 1", ariaLabel: `Remove 1 ${name}`,
+      disabled: state === "processing", onclick: () => removeLine(index)
+    }));
+    return line;
+  }));
+  $("subtotal").textContent = `${order.subtotal} SAR`;
+  $("taxLabel").textContent = order.taxLabel;
+  $("tax").textContent = `${order.tax} SAR`;
+  $("total").textContent = `${order.total} SAR`;
+
+  $("pay").hidden = !hasItems || paid;
+  $("paid").hidden = $("newOrder").hidden = !paid;
+  $("payFields").disabled = $("cash").disabled = $("payBtn").disabled = state === "processing";
+  $("payBtn").textContent = `Pay ${order.total} SAR`;
+
+  const count = order.lines.reduce((n, line) => n + line.quantity, 0);
+  $("barCount").textContent = `View order (${count})`;
+  $("barTotal").textContent = `${order.total} SAR`;
+  updateBar();
+}
+
+async function removeLine(index) {
+  const answer = await ask("remove", { index });
+  if (answer.problem) return toast(answer.problem);
+  $("payStatus").textContent = "";
+  render(answer);
+  const buttons = $("lines").querySelectorAll("button");
+  (buttons[Math.min(index, buttons.length - 1)] || $("orderTitle")).focus();
+}
+
+const method = () => document.querySelector("input[name=method]:checked").value;
+
+$("payFields").addEventListener("change", () => {
+  $("cashBox").hidden = method() !== "cash";
+  $("payStatus").textContent = "";
+});
+
+$("pay").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (state !== "ordering") return;
+  const byCard = method() === "card";
+  state = "processing";
+  $("payStatus").textContent = byCard ? "Processing card payment..." : "";
+  render();
+
+  const answer = await ask("pay", { method: method(), cash: $("cash").value });
+  if (answer.problem) {
+    state = "ordering";
+    render();
+    $("payStatus").textContent = answer.problem;
+    if (!byCard) $("cash").select();
+    return;
+  }
+  state = "paid";
+  $("paidText").textContent = answer.message;
+  $("payStatus").textContent = "";
+  render(answer);
+  $("orderTitle").focus({ preventScroll: true });
+});
+
+$("newOrder").addEventListener("click", async () => {
+  const answer = await ask("start");
+  if (answer.problem) return toast(answer.problem);
+  orderId = answer.id;
+  state = "ordering";
+  $("cash").value = "";
+  render(answer);
+  $("menu").scrollIntoView();
+});
+$("extrasCancel").addEventListener("click", () => $("extras").close());
+
+// Phone bar: only while the order itself is off screen.
+let orderVisible = false;
+function updateBar() { $("bar").hidden = orderVisible || order.lines.length === 0; }
+new IntersectionObserver(([entry]) => {
+  orderVisible = entry.isIntersecting;
+  updateBar();
+}).observe($("order"));
+
+// Highlight the menu section being looked at.
+function markSection() {
+  const sections = [...document.querySelectorAll(".cat")];
+  if (!sections.length) return;
+  const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+  const current = atEnd && scrollY > 0
+    ? sections.at(-1)
+    : sections.findLast(s => s.getBoundingClientRect().top < 160) || sections[0];
+  for (const link of $("nav").children) {
+    if (link.hash === "#" + current.id) link.setAttribute("aria-current", "true");
+    else link.removeAttribute("aria-current");
+  }
+}
+addEventListener("scroll", markSection, { passive: true });
+
+ask("start").then(answer => {
+  if (answer.problem) {
+    $("closed").hidden = false;
+    return;
+  }
+  orderId = answer.id;
+  buildMenu(answer.menu);
+  render(answer);
+  $("page").hidden = false;
+  markSection();
+});
+</script>
+</body>
+</html>
